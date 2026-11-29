@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+Guidance for working in this repository: a collection of standalone scripts (PowerShell, Batch and other languages).
+
+## Repository structure
+
+```
+<Language>/<Script-Name>/
+    <Script-Name>.<ext>     the script
+    <Script-Name>_Runner.cmd  (optional) double-click launcher
+    README.md               explainer for that script
+README.md                   main README: index of every script
+CLAUDE.md
+LICENSE
+```
+
+- Top-level folders are languages, named like `PowerShell`, `Batch`, `Python`, `Bash`. Create a new one when a script is the first of its language.
+- Every script gets its **own folder**, named after the script in `Verb-Noun` or `Kebab-Case` style, holding the script and its README. Helper files the script needs go in the same folder.
+
+## When adding or changing a script
+
+Do all three every time:
+
+1. **Script folder:** `<Language>/<Script-Name>/` with the script and a `README.md`.
+2. **Script README:** use this structure:
+   - `# <Script-Name>` and a one-paragraph summary of what it does
+   - An `> [!IMPORTANT]` callout for anything the user **must change** before running it, such as hard-coded paths, server names or accounts tied to the author's setup (e.g. the `\\DARKWATCH` home server). Say exactly where to change it.
+   - **What it does / what it touches:** what's included or excluded, what it creates, deletes or changes
+   - **Requirements:** OS, shell version, admin rights, modules
+   - **Files:** a table of the files in the folder, if there's more than the script
+   - **Setup:** one-time steps such as where to put the files, paths to change, credentials
+   - **How to run it:** clearly labelled options with copy-paste commands (e.g. "Option A: double-click the runner", "Option B: run it from PowerShell"), plus a safe or dry-run option if the script has one
+   - **Parameters / options:** a table
+   - **Reading the results:** output files, logs, exit codes (if any)
+   - **How to modify it:** where the configurable parts are in the script, and anything to watch out for when changing them
+3. **Main README:** add or update the script's row in the `## Scripts` table under its language heading (add the `### <Language>` heading if it's new). Keep rows alphabetical, link to the script folder, and include a one-line description plus any "change this first" warning.
+
+When a script is renamed or removed, update or remove its row in the main README too.
+
+## Script conventions
+
+- **No personal secrets** in scripts: no passwords, tokens or keys. Server names and paths from the author's setup are OK as defaults, but they must be clearly marked with a `CHANGE THIS` comment in the script and called out in its README.
+- **PowerShell:** target Windows PowerShell 5.1 unless the README says otherwise (no `??`, ternaries or `ForEach-Object -Parallel`). Keep files **ASCII-only**, because 5.1 misreads non-ASCII characters in UTF-8 files without a BOM. Put a comment-based help block (`.SYNOPSIS`, `.DESCRIPTION`, `.PARAMETER`, `.EXAMPLE`) at the top, and use a `param()` block for anything a user might change.
+- **Runners:** a script that needs admin rights or awkward command-line flags (like `-ExecutionPolicy Bypass`) should get a `<Script-Name>_Runner.cmd` in the same folder. It should find the script with `%~dp0` (so it works locally or from a network share), elevate itself if needed, pass through `%*`, show the exit code, and `pause` at the end. The README must say not to use the runner for scheduled tasks, because of the `pause`.
+- **Line endings:** `.cmd` and `.bat` files must be committed with **CRLF** line endings (`.gitattributes` marks them `-text` so git never converts them). Check with `file <name>.cmd` before committing.
+- Prefer a dry-run or `-WhatIf` mode for anything that copies, moves or deletes data.
+- Scripts can't be run in Claude's Linux sandbox. Say so when a change hasn't been tested on the target OS.
