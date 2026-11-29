@@ -1,0 +1,4 @@
+# Batch files must keep Windows line endings, including in GitHub raw downloads,
+# so they are stored as CRLF and never converted.
+*.cmd -text
+*.bat -text
