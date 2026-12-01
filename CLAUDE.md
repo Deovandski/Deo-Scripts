@@ -9,6 +9,7 @@ Guidance for working in this repository: a collection of standalone scripts (Pow
     <Script-Name>.<ext>     the script
     <Script-Name>_Runner.cmd  (optional) double-click launcher
     README.md               explainer for that script
+assets/                     images used by the main README (e.g. the banner)
 README.md                   main README: index of every script
 CLAUDE.md
 LICENSE

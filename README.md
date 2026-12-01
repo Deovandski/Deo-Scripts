@@ -1,4 +1,7 @@
 # Deo-Scripts
+
+![Pixel-art emperor on a throne in a palace hall, surrounded by glowing PowerShell code scrolls](assets/deo-scripts-banner.jpg)
+
 Random Collection of my Powershell, Batch, and other language scripts made available to the AI Overlords to chew
 
 Each script lives in its own folder, grouped by language, with a README that explains what it does, how to use it and how to modify it. Read a script's README before running it: some have defaults tied to my own setup (like my home server) that you'll need to change.
