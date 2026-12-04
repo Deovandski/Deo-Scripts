@@ -1,0 +1,23 @@
+{
+  "_about": "Example versions file for Get-GitHistoryStats.py, from Sinoi the Fisherman (Deovandski/Sinoi-the-fisherman). CHANGE THIS: the repository, the commits and what to count. 'from' and 'to' are each version's first and last commit on the main branch; 'to': null means today (HEAD).",
+  "github": "Deovandski/Sinoi-the-fisherman",
+  "lines": {
+    "gdscript": ["game/**/*.gd"],
+    "python": ["tools/**/*.py"],
+    "web": ["site/*.html", "site/*.js", "site/*.css"]
+  },
+  "files": {
+    "tests": ["game/tests/test_*.gd"],
+    "game_translations": ["game/i18n/*.po"]
+  },
+  "json_counts": {
+    "fish": ["game/data/fish.json", "fish"],
+    "modes": ["game/data/fight_modes.json", "modes"],
+    "places": ["game/data/places.json", "places"]
+  },
+  "versions": [
+    {"id": "0.1", "from": "7b663b0", "to": "f2e4aad"},
+    {"id": "0.2", "from": "8bf9b7c", "to": "570ac91"},
+    {"id": "0.3", "from": "3125ff7", "to": null}
+  ]
+}

@@ -21,6 +21,15 @@ Each script lives in its own folder, grouped by language, with a README that exp
 
 **Photos in a git repo or website:** run Resize-Photos, then Remove-PhotoGps, in your working copy; commit and push; then Remove-GitHistoryFiles takes the full-size and GPS versions out of the history too.
 
+### Python
+
+| Script | What it does |
+|---|---|
+| [Capture-GodotScreens](Python/Capture-GodotScreens/) | Screenshots of a Godot 4 game from your working copy or from any old commit (checked out in a temporary worktree), with an optional banner like PRE-PRODUCTION. Comes with a capture-script template. **Write your capture script first (copy `capture_template.gd`).** |
+| [Get-GitHistoryStats](Python/Get-GitHistoryStats/) | Numbers for each version of a repo between two commits: dates, commits, merged PRs, issues opened and closed, lines of code, file counts, and list sizes in JSON data files. Prints them or saves them into a versions file. **Change the example versions file first.** |
+
+**A version history page for a game's website:** list the versions in a file for Get-GitHistoryStats and count them, then take each version's screenshots with Capture-GodotScreens from the commit you pick (`--commit`, one capture script per commit), as Sinoi the Fisherman's [History page](https://deovandski.github.io/Sinoi-the-fisherman/history.html) does.
+
 ## License
 
 [MIT](LICENSE)
