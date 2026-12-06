@@ -1,0 +1,5 @@
+{
+  "Project": "src\\MyApp\\MyApp.csproj",
+  "Name": "MyApp",
+  "PublishArgs": ["--self-contained", "true"]
+}

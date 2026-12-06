@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Example MSIX manifest template for Build-MsixStorePackage.ps1, for a desktop (Win32, WPF or
+  WinForms) app. Copy it to packaging\AppxManifest.template.xml in your project and change the
+  parts marked CHANGE THIS.
+
+  Values in double curly braces are filled in by the script: IdentityName, Publisher,
+  PublisherDisplayName and DisplayName from your Store identity (any other field you add to the
+  identity file works too), plus Version, Architecture and Name.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+
+  <Identity Name="{{IdentityName}}" Publisher="{{Publisher}}" Version="{{Version}}" ProcessorArchitecture="{{Architecture}}" />
+
+  <Properties>
+    <DisplayName>{{DisplayName}}</DisplayName>
+    <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <!--
+      One Application per Start menu entry. Every entry must be visible in Start: the Store rejects a
+      package with an entry hidden from it (AppListEntry="none") unless Microsoft grants a waiver.
+    -->
+    <!-- CHANGE THIS: Executable is your app's .exe, relative to the package root. -->
+    <Application Id="App" Executable="MyApp.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="{{DisplayName}}"
+        Description="CHANGE THIS: one sentence about your app."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+
+      <!--
+        Optional: start the app when the user signs in. A startup task can't pass arguments; to know
+        it started the app, call Windows.ApplicationModel.AppInstance.GetActivatedEventArgs() at startup
+        and check for ActivationKind.StartupTask. Users turn it off in Settings > Apps > Startup.
+
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="MyApp.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="MyAppStartup" Enabled="true" DisplayName="{{DisplayName}}" />
+        </desktop:Extension>
+      </Extensions>
+      -->
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A normal desktop app needs this. Partner Center asks why; answer in Submission options. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
