@@ -27,9 +27,14 @@ Each script lives in its own folder, grouped by language, with a README that exp
 | Script | What it does |
 |---|---|
 | [Capture-GodotScreens](Python/Capture-GodotScreens/) | Screenshots of a Godot 4 game from your working copy or from any old commit (checked out in a temporary worktree), with an optional banner like PRE-PRODUCTION. Comes with a capture-script template. **Write your capture script first (copy `capture_template.gd`).** |
+| [Find-OutboundContacts](Python/Find-OutboundContacts/) | Lists every place a website (and a Godot game) loads from, sends requests to or links to another site, by reading the source. With a rule file and `--check`, CI fails when a new outside contact isn't agreed and named in the privacy policy. **Change the example rule file first.** |
 | [Get-GitHistoryStats](Python/Get-GitHistoryStats/) | Numbers for each version of a repo between two commits: dates, commits, merged PRs, issues opened and closed, lines of code, file counts, and list sizes in JSON data files. Prints them or saves them into a versions file. **Change the example versions file first.** |
+| [Get-GodotVerified](Python/Get-GodotVerified/) | Downloads the Godot editor and export templates and installs them only when their SHA-512 matches a checksum file kept in your repo, on a build server or your own machine. `--pin` writes the file for another version. **Pinned to Godot 4.7.2: pin your version first.** |
+| [Pin-GitHubActions](Python/Pin-GitHubActions/) | Pins the GitHub Actions in a repo's workflows to exact commits, with the release in a comment, finds newer releases later, and has a no-network check for CI. Reports only unless you pass `--write`. |
 
 **A version history page for a game's website:** list the versions in a file for Get-GitHistoryStats and count them, then take each version's screenshots with Capture-GodotScreens from the commit you pick (`--commit`, one capture script per commit), as Sinoi the Fisherman's [History page](https://deovandski.github.io/Sinoi-the-fisherman/history.html) does.
+
+**What a website and its build trust:** Find-OutboundContacts shows (and, in CI, keeps) what the pages and the game contact; Get-GodotVerified and Pin-GitHubActions make the build run only a Godot and only actions you have checked, as in Sinoi the Fisherman's build ([#366](https://github.com/Deovandski/Sinoi-the-fisherman/pull/366)).
 
 ## License
 
