@@ -27,14 +27,27 @@ Each script lives in its own folder, grouped by language, with a README that exp
 | Script | What it does |
 |---|---|
 | [Capture-GodotScreens](Python/Capture-GodotScreens/) | Screenshots of a Godot 4 game from your working copy or from any old commit (checked out in a temporary worktree), with an optional banner like PRE-PRODUCTION. Comes with a capture-script template. **Write your capture script first (copy `capture_template.gd`).** |
+| [Convert-HeicPhotos](Python/Convert-HeicPhotos/) | Finds iPhone HEIC photos in a folder by their bytes (even ones named `.jpg`) and converts them to real JPEGs, keeping the date taken, with a dry run. Needs Pillow and pillow-heif. **Keeps GPS: run Remove-PhotoGps after it for public photos.** |
 | [Find-OutboundContacts](Python/Find-OutboundContacts/) | Lists every place a website (and a Godot game) loads from, sends requests to or links to another site, by reading the source. With a rule file and `--check`, CI fails when a new outside contact isn't agreed and named in the privacy policy. **Change the example rule file first.** |
+| [Get-BuildVersion](Python/Get-BuildVersion/) | Version numbers without bump commits: MAJOR.MINOR by hand in a file (Godot, .csproj, pyproject or a VERSION file), PATCH counted from the merges since it last changed, plus a store version code and a stamp for the build. **Needs the full git history in CI (`fetch-depth: 0`).** |
 | [Get-GitHistoryStats](Python/Get-GitHistoryStats/) | Numbers for each version of a repo between two commits: dates, commits, merged PRs, issues opened and closed, lines of code, file counts, and list sizes in JSON data files. Prints them or saves them into a versions file. **Change the example versions file first.** |
 | [Get-GodotVerified](Python/Get-GodotVerified/) | Downloads the Godot editor and export templates and installs them only when their SHA-512 matches a checksum file kept in your repo, on a build server or your own machine. `--pin` writes the file for another version. **Pinned to Godot 4.7.2: pin your version first.** |
+| [Measure-PageWeight](Python/Measure-PageWeight/) | What each page of a built website costs at load (HTML, blocking CSS, JavaScript, eager images, gzipped), checked against a budget file, with a Markdown table for a CI run's summary. **Change the example budget first.** |
+| [New-GodotPot](Python/New-GodotPot/) | Writes a gettext `.pot` of every `tr()` string in a Godot 4 game's scripts and the JSON fields you name, sorted so branches rarely conflict, with a CI check. **Name your JSON fields with `--json` rules.** |
+| [New-MsixLogos](Python/New-MsixLogos/) | Makes every MSIX logo at every scale and size, plus the Store listing tile, from one square picture, with the names Build-MsixStorePackage expects. Needs Pillow. |
 | [Pin-GitHubActions](Python/Pin-GitHubActions/) | Pins the GitHub Actions in a repo's workflows to exact commits, with the release in a comment, finds newer releases later, and has a no-network check for CI. Reports only unless you pass `--write`. |
+| [Remove-UnusedBuildImages](Python/Remove-UnusedBuildImages/) | Deletes pictures from a built site's assets folder (Astro's `_astro` by default) that no page, script or stylesheet uses, such as the full-size originals that push a site past GitHub Pages' 1 GB limit. **Run it on the build output only; start with `--dry-run`.** |
+| [Test-StaticSite](Python/Test-StaticSite/) | Checks a built static site: every picture is there, local links lead somewhere, and its size against GitHub Pages' 1 GB limit, with a report for a CI run's summary. **Pass `--base-path` for a project site.** |
 
 **A version history page for a game's website:** list the versions in a file for Get-GitHistoryStats and count them, then take each version's screenshots with Capture-GodotScreens from the commit you pick (`--commit`, one capture script per commit), as Sinoi the Fisherman's [History page](https://deovandski.github.io/Sinoi-the-fisherman/history.html) does.
 
 **What a website and its build trust:** Find-OutboundContacts shows (and, in CI, keeps) what the pages and the game contact; Get-GodotVerified and Pin-GitHubActions make the build run only a Godot and only actions you have checked, as in Sinoi the Fisherman's build ([#366](https://github.com/Deovandski/Sinoi-the-fisherman/pull/366)).
+
+**A website build that stays fast and under GitHub Pages' limit:** Convert-HeicPhotos before the build turns phone photos into JPEGs; after it, Remove-UnusedBuildImages drops the originals no page shows, Test-StaticSite checks pictures, links and size, and Measure-PageWeight keeps each page within its budget. They come from the Deovandski site, #HusbandOutWorld and the [Deovandski repo template](https://github.com/Deovandski/Deovandski-repo-template).
+
+**A Godot game's release:** Get-BuildVersion numbers each build (and Android's version code) and New-GodotPot keeps the translation template current, as in Sinoi the Fisherman.
+
+**A Windows app in the Microsoft Store:** New-MsixLogos makes the logos from one picture, Build-MsixStorePackage builds the package, and Get-BuildVersion `--preset csproj` can give it a `-Version` that grows with every merge.
 
 ## License
 

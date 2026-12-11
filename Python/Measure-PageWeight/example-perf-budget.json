@@ -1,0 +1,7 @@
+{
+  "_about": "What each built page may cost a visitor at load: html, css and js in KB gzipped, eager as a count of <img> without loading=\"lazy\". Page names are paths inside the site, like blog/index.html. Raise a number only on purpose.",
+  "default": { "html": 40, "css": 20, "js": 30, "eager": 3 },
+  "pages": {
+    "index.html": { "js": 60, "eager": 5 }
+  }
+}
