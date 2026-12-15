@@ -1,0 +1,20 @@
+{
+  "base": "/my-site",
+  "name": "My Site",
+  "short_name": "My Site",
+  "description": "What the site is, in one line.",
+  "lang": "en",
+  "theme_color": "#101719",
+  "background_color": "#101719",
+  "logo": "logo.png",
+  "shortcuts": [
+    { "name": "Blog", "url": "/blog/", "description": "The latest posts" }
+  ],
+  "homes": ["/"],
+  "cache_prefix": "my-site",
+  "version": "v1",
+  "save_visited_pages": true,
+  "extra_files": ["/favicon.png"],
+  "skip_files": [],
+  "offline_colors": ["#101719", "#efe7dc", "#9db8ff"]
+}
