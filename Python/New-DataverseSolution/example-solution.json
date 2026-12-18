@@ -17,7 +17,11 @@
       "name": "demo_projectstatus",
       "displayName": "Project Status",
       "description": "Where a project stands.",
-      "options": ["Planned", "Active", "Closed"]
+      "options": [
+        "Planned",
+        "Active",
+        "Closed"
+      ]
     }
   ],
   "environmentVariables": [
@@ -34,7 +38,12 @@
       "displayName": "Project",
       "pluralName": "Projects",
       "description": "A project with its tasks.",
-      "primaryName": { "schemaName": "demo_Name", "displayName": "Name", "maxLength": 200, "required": true },
+      "primaryName": {
+        "schemaName": "demo_Name",
+        "displayName": "Name",
+        "maxLength": 200,
+        "required": true
+      },
       "columns": [
         { "type": "text", "schemaName": "demo_Code", "displayName": "Code", "maxLength": 20, "searchable": true },
         { "type": "choice", "schemaName": "demo_Status", "displayName": "Status", "choice": "demo_projectstatus", "default": "Planned" },
@@ -43,6 +52,80 @@
         { "type": "bool", "schemaName": "demo_IsBillable", "displayName": "Billable", "default": true },
         { "type": "memo", "schemaName": "demo_Notes", "displayName": "Notes", "maxLength": 10000 },
         { "type": "file", "schemaName": "demo_Brief", "displayName": "Brief", "description": "The signed project brief.", "maxSizeKB": 32768 }
+      ],
+      "views": [
+        {
+          "name": "Active projects",
+          "description": "Every active project, newest start first.",
+          "columns": [
+            "demo_Name",
+            "demo_Code",
+            "demo_Status",
+            "demo_StartDate",
+            "demo_Budget"
+          ],
+          "sort": [
+            {
+              "column": "demo_StartDate",
+              "descending": true
+            }
+          ]
+        },
+        {
+          "name": "Billable projects",
+          "columns": [
+            "demo_Name",
+            "demo_Code",
+            "demo_Budget"
+          ],
+          "filter": [
+            {
+              "column": "demo_IsBillable",
+              "value": true
+            },
+            {
+              "column": "demo_Status",
+              "operator": "in",
+              "value": [
+                "Planned",
+                "Active"
+              ]
+            }
+          ]
+        }
+      ],
+      "forms": [
+        {
+          "name": "Project",
+          "description": "Project details and its tasks.",
+          "tabs": [
+            {
+              "name": "General",
+              "sections": [
+                {
+                  "name": "Details",
+                  "fields": [
+                    "demo_Name",
+                    "demo_Code",
+                    "demo_Status",
+                    "demo_StartDate",
+                    "demo_Budget",
+                    "demo_IsBillable",
+                    "demo_Notes"
+                  ]
+                },
+                {
+                  "name": "Tasks",
+                  "subgrid": {
+                    "table": "demo_Task",
+                    "view": "Tasks of a project",
+                    "rows": 8
+                  }
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     {
@@ -50,13 +133,166 @@
       "displayName": "Task",
       "pluralName": "Tasks",
       "description": "One piece of work on a project.",
-      "primaryName": { "schemaName": "demo_Name", "displayName": "Title", "maxLength": 200 },
+      "primaryName": {
+        "schemaName": "demo_Name",
+        "displayName": "Title",
+        "maxLength": 200
+      },
       "columns": [
         { "type": "lookup", "schemaName": "demo_Project", "displayName": "Project", "target": "demo_Project", "onDelete": "Cascade" },
-        { "type": "localchoice", "schemaName": "demo_Priority", "displayName": "Priority", "options": ["Low", "Medium", "High"], "default": "Medium" },
+        { "type": "localchoice", "schemaName": "demo_Priority", "displayName": "Priority", "options": [
+            "Low", "Medium", "High"
+          ], "default": "Medium" },
         { "type": "decimal", "schemaName": "demo_Hours", "displayName": "Hours", "precision": 2, "min": 0, "max": 10000 },
         { "type": "datetime", "schemaName": "demo_DueOn", "displayName": "Due On" },
         { "type": "int", "schemaName": "demo_SortOrder", "displayName": "Sort Order", "min": 0, "max": 10000 }
+      ],
+      "views": [
+        {
+          "name": "Open tasks",
+          "columns": [
+            "demo_Name",
+            "demo_Project",
+            "demo_Priority",
+            "demo_DueOn",
+            "demo_Hours"
+          ],
+          "sort": [
+            {
+              "column": "demo_DueOn"
+            }
+          ]
+        },
+        {
+          "name": "High priority tasks",
+          "columns": [
+            "demo_Name",
+            "demo_Project",
+            "demo_DueOn"
+          ],
+          "filter": [
+            {
+              "column": "demo_Priority",
+              "value": "High"
+            }
+          ]
+        },
+        {
+          "name": "Tasks of a project",
+          "description": "Used by the grid on the Project form.",
+          "columns": [
+            "demo_Name",
+            "demo_Priority",
+            "demo_Hours",
+            "demo_DueOn"
+          ],
+          "sort": [
+            {
+              "column": "demo_SortOrder"
+            }
+          ]
+        }
+      ],
+      "forms": [
+        {
+          "name": "Task",
+          "sections": [
+            {
+              "name": "Details",
+              "fields": [
+                "demo_Name",
+                "demo_Project",
+                "demo_Priority",
+                "demo_Hours",
+                "demo_DueOn",
+                "demo_SortOrder",
+                {
+                  "column": "createdon",
+                  "readOnly": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "name": "Demo Project User",
+      "tables": {
+        "demo_Project": "read",
+        "demo_Task": "write"
+      }
+    },
+    {
+      "name": "Demo Project Manager",
+      "tables": {
+        "demo_Project": "full",
+        "demo_Task": "full"
+      }
+    }
+  ],
+  "apps": [
+    {
+      "uniqueName": "demo_ProjectTracker",
+      "displayName": "Project Tracker",
+      "description": "Projects and their tasks.",
+      "roles": [
+        "Demo Project User",
+        "Demo Project Manager"
+      ],
+      "areas": [
+        {
+          "name": "Work",
+          "groups": [
+            {
+              "name": "Projects",
+              "tables": [
+                "demo_Project",
+                "demo_Task"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "data": [
+    {
+      "table": "demo_Project",
+      "rows": [
+        {
+          "demo_Name": "Website refresh",
+          "demo_Code": "WEB-01",
+          "demo_Status": "Active",
+          "demo_Budget": 12000,
+          "demo_IsBillable": true
+        },
+        {
+          "demo_Name": "Internal wiki",
+          "demo_Code": "INT-02",
+          "demo_Status": "Planned",
+          "demo_IsBillable": false
+        }
+      ]
+    },
+    {
+      "table": "demo_Task",
+      "rows": [
+        {
+          "demo_Name": "Draft the sitemap",
+          "demo_Project": "Website refresh",
+          "demo_Priority": "High",
+          "demo_Hours": 6,
+          "demo_SortOrder": 1
+        },
+        {
+          "demo_Name": "Pick a wiki tool",
+          "demo_Project": "Internal wiki",
+          "demo_Priority": "Medium",
+          "demo_SortOrder": 1
+        }
       ]
     }
   ]
