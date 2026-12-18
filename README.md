@@ -6,6 +6,8 @@ Random Collection of my Powershell, Batch, and other language scripts made avail
 
 Each script lives in its own folder, grouped by language, with a README that explains what it does, how to use it and how to modify it. Read a script's README before running it: some have defaults tied to my own setup (like my home server) that you'll need to change.
 
+**Want the full template instead of single scripts?** The [Deovandski repo template](https://github.com/Deovandski/Deovandski-repo-template) is the starting point for my websites: an Astro site in 15 languages with the website scripts here (New-LlmsTxt, Add-WebAppInstall, Remove-UnusedBuildImages, Measure-PageWeight) already built in, plus a Settings menu, an installable app that works offline, a photo viewer, and CI that builds and deploys to GitHub Pages. Press **Use this template** there to start a new repo with all of it.
+
 ## Scripts
 
 ### PowerShell
