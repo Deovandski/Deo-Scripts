@@ -443,7 +443,8 @@ def role_xml(role, cfg):
             privs.append('<RolePrivilege name="prv%s%s" level="%s" />' % (p, schema, level))
     for p in role.get("privileges", []):
         privs.append('<RolePrivilege name="%s" level="%s" />' % (p, level))
-    return '<Role id="{%s}" name=%s isinherited="1"><IsCustomizable>1</IsCustomizable><RolePrivileges>%s</RolePrivileges></Role>' % (
+    # No isinherited attribute: Dataverse ignores it in unmanaged imports and logs warning 0x80048017 for it.
+    return '<Role id="{%s}" name=%s><IsCustomizable>1</IsCustomizable><RolePrivileges>%s</RolePrivileges></Role>' % (
         role_id(role), q(role["name"]), "".join(privs))
 
 

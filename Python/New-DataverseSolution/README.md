@@ -14,7 +14,7 @@ Builds an unmanaged Dataverse solution (`.zip`) of tables, columns, choices, env
 - Each table is a **standard, user-owned** table. Dataverse makes its default views (Active, Quick Find, Lookup and the rest) and a default form when it creates the table; the tool never touches those.
 - **Views** you list are added as public views. **Forms** you list are added as main forms, with fields in sections and tabs, and grids of related rows (subgrids).
 - An **app** is a model-driven app with its own menu (areas, groups, tables). It shows only the views and forms you list for its tables, so the Dataverse defaults stay out of the way; set `allViews` to show them all.
-- **Roles** are security roles with table privileges at the organization level unless you choose another. People also need the built-in **Basic User** role to open an app.
+- **Roles** are security roles with table privileges at the organization level unless you choose another. People also need the built-in **Basic User** role to open an app. A role's member privilege inheritance isn't set by the import (Dataverse ignores it in unmanaged solutions); change it on the role in Power Apps if you need team-based access.
 - Views, forms, roles, rows and their grid cells get stable GUIDs made from their names, so a rebuild updates them instead of adding copies. Renaming one makes a new one; delete the old one in Power Apps.
 - Every lookup gets a one-to-many relationship, named `<Table>_<Column>_<Target>` unless you give `relationshipName`.
 - Choice values are numbered from the publisher's option value prefix: prefix `12345` gives `123450000`, `123450001`…
