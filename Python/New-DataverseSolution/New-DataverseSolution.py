@@ -7,12 +7,15 @@ Usage:
     python3 New-DataverseSolution.py my-solution.json --publisher-from Exported_managed.zip
     python3 New-DataverseSolution.py my-solution.json --dry-run            # check the file and list what it would build
     python3 New-DataverseSolution.py my-solution.json --keep-folder build  # also keep the unpacked files
+    python3 New-DataverseSolution.py my-solution.json --data-csv rows      # also write the data rows as CSV files
 
 The JSON file names the solution, the publisher, global choices, environment
 variables and the tables with their columns (see example-solution.json and the
 README). The zip is the packed format Power Apps imports (Solutions > Import):
-solution.xml, customizations.xml, [Content_Types].xml and one folder per
-environment variable.
+solution.xml, customizations.xml, [Content_Types].xml, one folder per
+environment variable, and PluginAssemblies/ and customapis/ when the file lists
+plug-in assemblies (built DLLs, read for their identity and IPlugin classes)
+and custom APIs.
 
 Each table is a standard, user-owned table. Its system columns (owner, created
 by, status and the rest), table settings and system relationships come from
@@ -543,6 +546,367 @@ def data_files(cfg_json, cfg):
                                 'content-types"><Default Extension="xml" ContentType="application/octet-stream" /></Types>').encode("utf-8")}
 
 
+# ---------------------------------------------------------------- plug-in assemblies and custom APIs
+
+# ECMA-335 metadata: enough of it to read an assembly's identity and its classes, without .NET installed.
+HEAP_STRING, HEAP_GUID, HEAP_BLOB = "s", "g", "b"
+CODED = {  # coded index: (tag bits, tables it can point to)
+    "TypeDefOrRef": (2, [0x02, 0x01, 0x1B]), "HasConstant": (2, [0x04, 0x08, 0x17]),
+    "HasCustomAttribute": (5, [0x06, 0x04, 0x01, 0x02, 0x08, 0x09, 0x0A, 0x00, 0x0E, 0x17, 0x14, 0x11, 0x1A, 0x1B, 0x20,
+                               0x23, 0x26, 0x27, 0x28, 0x2A, 0x2C, 0x2B]),
+    "HasFieldMarshal": (1, [0x04, 0x08]), "HasDeclSecurity": (2, [0x02, 0x06, 0x20]),
+    "MemberRefParent": (3, [0x02, 0x01, 0x1A, 0x06, 0x1B]), "HasSemantics": (1, [0x14, 0x17]),
+    "MethodDefOrRef": (1, [0x06, 0x0A]), "MemberForwarded": (1, [0x04, 0x06]), "Implementation": (2, [0x26, 0x23, 0x27]),
+    "CustomAttributeType": (3, [0x06, 0x0A]), "ResolutionScope": (2, [0x00, 0x1A, 0x23, 0x01]),
+    "TypeOrMethodDef": (1, [0x02, 0x06]),
+}
+# Columns of each table up to Assembly (0x20): 2/4 = fixed bytes, s/g/b = heap index, int = table index, str = coded index
+TABLE_COLUMNS = {
+    0x00: [2, "s", "g", "g", "g"], 0x01: ["ResolutionScope", "s", "s"], 0x02: [4, "s", "s", "TypeDefOrRef", 0x04, 0x06],
+    0x03: [0x04], 0x04: [2, "s", "b"], 0x05: [0x06], 0x06: [4, 2, 2, "s", "b", 0x08], 0x07: [0x08], 0x08: [2, 2, "s"],
+    0x09: [0x02, "TypeDefOrRef"], 0x0A: ["MemberRefParent", "s", "b"], 0x0B: [2, "HasConstant", "b"],
+    0x0C: ["HasCustomAttribute", "CustomAttributeType", "b"], 0x0D: ["HasFieldMarshal", "b"], 0x0E: [2, "HasDeclSecurity", "b"],
+    0x0F: [2, 4, 0x02], 0x10: [4, 0x04], 0x11: ["b"], 0x12: [0x02, 0x14], 0x13: [0x14], 0x14: [2, "s", "TypeDefOrRef"],
+    0x15: [0x02, 0x17], 0x16: [0x17], 0x17: [2, "s", "b"], 0x18: [2, 0x06, "HasSemantics"], 0x19: [0x02, "MethodDefOrRef",
+    "MethodDefOrRef"], 0x1A: ["s"], 0x1B: ["b"], 0x1C: [2, "MemberForwarded", "s", 0x1A], 0x1D: [4, 0x04], 0x1E: [4, 4],
+    0x1F: [4], 0x20: [4, 2, 2, 2, 2, 4, "b", "s", "s"],
+}
+
+
+def read_assembly(path):
+    """Identity and classes of a .NET assembly: {'name', 'version', 'token', 'fullName', 'types': [(namespace.name, flags,
+    extends, interfaces)]}. Reads the PE file's metadata tables directly."""
+    import hashlib
+    import struct
+    data = open(path, "rb").read()
+    u16 = lambda o: struct.unpack_from("<H", data, o)[0]
+    u32 = lambda o: struct.unpack_from("<I", data, o)[0]
+    if data[:2] != b"MZ":
+        raise ConfigError("%s isn't a .NET assembly (no MZ header)" % path)
+    pe = u32(0x3C)
+    if data[pe:pe + 4] != b"PE\0\0":
+        raise ConfigError("%s isn't a .NET assembly (no PE header)" % path)
+    sections, opt_size = u16(pe + 6), u16(pe + 20)
+    opt = pe + 24
+    magic = u16(opt)
+    dirs = opt + (96 if magic == 0x10B else 112)
+    cli_rva = u32(dirs + 14 * 8)
+    if not cli_rva:
+        raise ConfigError("%s has no .NET metadata (is it a native DLL?)" % path)
+    sec = opt + opt_size
+
+    def offset(rva):
+        for i in range(sections):
+            s = sec + i * 40
+            vsize, vaddr, raw = u32(s + 8), u32(s + 12), u32(s + 20)
+            if vaddr <= rva < vaddr + max(vsize, u32(s + 16)):
+                return rva - vaddr + raw
+        raise ConfigError("%s: bad RVA %x" % (path, rva))
+
+    meta = offset(u32(offset(cli_rva) + 8))
+    ver_len = u32(meta + 12)
+    pos = meta + 16 + ver_len
+    nstreams = u16(pos + 2)
+    pos += 4
+    streams = {}
+    for _ in range(nstreams):
+        off, size = u32(pos), u32(pos + 4)
+        end = data.index(b"\0", pos + 8)
+        name = data[pos + 8:end].decode("ascii")
+        streams[name] = (meta + off, size)
+        pos = pos + 8 + ((end - (pos + 8)) // 4 + 1) * 4
+    tbl = streams.get("#~") or streams.get("#-")
+    if not tbl:
+        raise ConfigError("%s: no metadata tables" % path)
+    t0 = tbl[0]
+    heap = data[t0 + 6]
+    valid = struct.unpack_from("<Q", data, t0 + 8)[0]
+    rows, p = {}, t0 + 24
+    for i in range(64):
+        if valid >> i & 1:
+            rows[i] = u32(p)
+            p += 4
+    if heap & 0x40:  # extra data after the row counts
+        p += 4
+    heap_size = {"s": 4 if heap & 1 else 2, "g": 4 if heap & 2 else 2, "b": 4 if heap & 4 else 2}
+
+    def size_of(c, is_index):
+        if is_index:
+            return 2 if rows.get(c, 0) < 0x10000 else 4
+        if isinstance(c, int):
+            return c
+        if c in heap_size:
+            return heap_size[c]
+        bits, tables = CODED[c]
+        return 2 if max(rows.get(t, 0) for t in tables) < (1 << (16 - bits)) else 4
+
+    def layout(t):
+        return [(c, size_of(c, (t, i) in TABLE_INDEX), (t, i) in TABLE_INDEX) for i, c in enumerate(TABLE_COLUMNS[t])]
+
+    def read(o, n):
+        return u16(o) if n == 2 else u32(o)
+
+    table_at, p_rows = {}, p
+    for t in range(0x21):
+        if t not in rows:
+            continue
+        lay = layout(t)
+        table_at[t] = (p_rows, lay, sum(n for _, n, _ in lay))
+        p_rows += rows[t] * table_at[t][2]
+
+    def row(t, i):
+        start, lay, width = table_at[t]
+        o, vals = start + (i - 1) * width, []
+        for c, n, _ in lay:
+            vals.append(read(o, n))
+            o += n
+        return vals
+
+    strings = streams["#Strings"][0]
+    blobs = streams["#Blob"][0]
+
+    def string(i):
+        return data[strings + i:data.index(b"\0", strings + i)].decode("utf-8")
+
+    def blob(i):
+        o = blobs + i
+        b0 = data[o]
+        if b0 & 0x80 == 0:
+            n, o = b0, o + 1
+        elif b0 & 0xC0 == 0x80:
+            n, o = ((b0 & 0x3F) << 8) | data[o + 1], o + 2
+        else:
+            n, o = ((b0 & 0x1F) << 24) | (data[o + 1] << 16) | (data[o + 2] << 8) | data[o + 3], o + 4
+        return data[o:o + n]
+
+    if 0x20 not in rows:
+        raise ConfigError("%s is a .NET module, not an assembly" % path)
+    _, major, minor, build_no, rev, flags, key, name, culture = row(0x20, 1)
+    key = blob(key)
+    token = hashlib.sha1(key).digest()[-8:][::-1].hex() if key else None
+    version = "%d.%d.%d.%d" % (major, minor, build_no, rev)
+    full = "%s, Version=%s, Culture=%s, PublicKeyToken=%s" % (string(name), version, string(culture) or "neutral", token or "null")
+
+    def type_name(coded):
+        tag, idx = coded & 3, coded >> 2
+        if tag == 0 and idx:
+            r = row(0x02, idx)
+            return (string(r[2]) + "." if string(r[2]) else "") + string(r[1])
+        if tag == 1 and idx:
+            r = row(0x01, idx)
+            return (string(r[2]) + "." if string(r[2]) else "") + string(r[1])
+        return None
+
+    interfaces = {}
+    for i in range(1, rows.get(0x09, 0) + 1):
+        cls, itf = row(0x09, i)
+        interfaces.setdefault(cls, []).append(type_name(itf))
+    types = []
+    for i in range(1, rows.get(0x02, 0) + 1):
+        f, n, ns, ext = row(0x02, i)[:4]
+        types.append(((string(ns) + "." if string(ns) else "") + string(n), f, type_name(ext), interfaces.get(i, [])))
+    return {"name": string(name), "version": version, "token": token, "fullName": full, "types": types}
+
+
+# (table, column position) pairs whose int value is a table index rather than a fixed byte width
+TABLE_INDEX = {(0x02, 4), (0x02, 5), (0x03, 0), (0x05, 0), (0x06, 5), (0x07, 0), (0x09, 0), (0x0F, 2), (0x10, 1),
+               (0x12, 0), (0x12, 1), (0x13, 0), (0x15, 0), (0x15, 1), (0x16, 0), (0x18, 1), (0x19, 0), (0x1C, 3), (0x1D, 1)}
+
+
+def plugin_types(info):
+    """Public, non-abstract classes that implement Microsoft.Xrm.Sdk.IPlugin (directly or through a base class here)."""
+    by_name = {t[0]: t for t in info["types"]}
+
+    def implements(name, depth=0):
+        t = by_name.get(name)
+        if not t or depth > 20:
+            return False
+        return "Microsoft.Xrm.Sdk.IPlugin" in t[3] or implements(t[2], depth + 1)
+
+    found = []
+    for name, flags, _, _ in info["types"]:
+        visible = flags & 0x7 in (1, 2)            # Public or NestedPublic
+        concrete = not flags & 0x80 and not flags & 0x20  # not Abstract, not Interface
+        if visible and concrete and implements(name):
+            found.append(name)
+    return found
+
+
+API_TYPES = {"bool": 0, "datetime": 1, "decimal": 2, "entity": 3, "entitycollection": 4, "entityreference": 5,
+             "float": 6, "int": 7, "money": 8, "picklist": 9, "string": 10, "stringarray": 11, "guid": 12}
+STEP_TYPES = {"none": 0, "asynconly": 1, "syncandasync": 2}
+
+
+def assembly_id(name):
+    return stable_id("pluginassembly", name)
+
+
+def plugin_type_id(assembly, type_name):
+    return stable_id("plugintype", assembly, type_name)
+
+
+def load_assemblies(cfg_json, base_dir):
+    """Reads each DLL in "pluginAssemblies" and settles its plug-in types."""
+    out = []
+    for a in cfg_json.get("pluginAssemblies", []):
+        path = a.get("path", "")
+        full_path = path if os.path.isabs(path) else os.path.join(base_dir, path)
+        if not os.path.isfile(full_path):
+            raise ConfigError("plug-in assembly %s not found (path is relative to the JSON file)" % path)
+        info = read_assembly(full_path)
+        if not info["token"]:
+            raise ConfigError("%s isn't strong-name signed; Dataverse needs a signed assembly (SignAssembly in the .csproj)" % path)
+        found = plugin_types(info)
+        types = a.get("types") or found
+        for t in types:
+            if t not in [x[0] for x in info["types"]]:
+                raise ConfigError("%s: class %s isn't in the assembly" % (path, t))
+            if t not in found:
+                raise ConfigError("%s: class %s doesn't implement Microsoft.Xrm.Sdk.IPlugin" % (path, t))
+        if not types:
+            raise ConfigError("%s: no public class implements Microsoft.Xrm.Sdk.IPlugin" % path)
+        out.append({"def": a, "path": full_path, "info": info, "types": types,
+                    "id": a.get("id") or assembly_id(info["name"])})
+    return out
+
+
+def plugin_assembly_xml(asm, version):
+    info = asm["info"]
+    folder = "%s-%s" % (info["name"], asm["id"].upper())
+    types = "".join(
+        '<PluginType AssemblyQualifiedName=%s PluginTypeId="%s" Name=%s><FriendlyName>%s</FriendlyName></PluginType>' % (
+            q("%s, %s" % (t, info["fullName"])), plugin_type_id(info["name"], t), q(t), plugin_type_id(info["name"], t + "/friendly"))
+        for t in asm["types"])
+    xml = ('<PluginAssembly FullName=%s PluginAssemblyId="%s" CustomizationLevel="1"><IsolationMode>2</IsolationMode>'
+           "<SourceType>0</SourceType><IntroducedVersion>%s</IntroducedVersion><FileName>/PluginAssemblies/%s/%s.dll</FileName>"
+           "<PluginTypes>%s</PluginTypes></PluginAssembly>") % (
+        q(info["fullName"]), asm["id"], ".".join(version.split(".")[:2]), folder, info["name"], types)
+    return xml, "PluginAssemblies/%s/%s.dll" % (folder, info["name"])
+
+
+def label_block(tag, text, lang):
+    return '<%s default=%s><label description=%s languagecode="%d" /></%s>' % (tag, q(text), q(text), lang, tag)
+
+
+def custom_api_files(api, assemblies, lang):
+    """customapis/<name>/customapi.xml and one file per request parameter and response property."""
+    name = api["uniqueName"]
+    binding = api.get("binding", "global")
+    if isinstance(binding, dict) and "entity" in binding:
+        bind_type, bound = 1, binding["entity"].lower()
+    elif isinstance(binding, dict) and "collection" in binding:
+        bind_type, bound = 2, binding["collection"].lower()
+    else:
+        bind_type, bound = 0, ""
+    plugin = ""
+    if api.get("plugin"):
+        asm = next(a for a in assemblies if api["plugin"] in a["types"])
+        plugin = "<plugintypeid><plugintypeid>%s</plugintypeid></plugintypeid>" % plugin_type_id(asm["info"]["name"], api["plugin"])
+    files = {}
+    xml = ('<customapi uniquename="%s"><allowedcustomprocessingsteptype>%d</allowedcustomprocessingsteptype>'
+           "<bindingtype>%d</bindingtype>%s%s%s%s<iscustomizable>1</iscustomizable><isfunction>%d</isfunction>"
+           "<isprivate>%d</isprivate><name>%s</name>%s%s</customapi>") % (
+        name, STEP_TYPES[api.get("stepType", "none").lower()], bind_type,
+        "<boundentitylogicalname>%s</boundentitylogicalname>" % bound if bound else "<boundentitylogicalname />",
+        label_block("description", api.get("description", api.get("displayName", name)), lang),
+        label_block("displayname", api.get("displayName", name), lang),
+        "<executeprivilegename>%s</executeprivilegename>" % escape(api["executePrivilege"]) if api.get("executePrivilege")
+        else "<executeprivilegename />",
+        1 if api.get("function") else 0, 1 if api.get("private") else 0, name, plugin,
+        "<workflowsdkstepenabled>1</workflowsdkstepenabled>" if api.get("workflowAction") else "")
+    files["customapis/%s/customapi.xml" % name] = pretty(xml, False)
+    for kind, folder, tag in (("requestParameters", "customapirequestparameters", "customapirequestparameter"),
+                              ("responseProperties", "customapiresponseproperties", "customapiresponseproperty")):
+        for p in api.get(kind, []):
+            optional = "<isoptional>%d</isoptional>" % (1 if p.get("optional") else 0) if tag == "customapirequestparameter" else ""
+            table = p.get("table", "").lower()
+            xml = ("<%s uniquename=\"%s\">%s%s<iscustomizable>1</iscustomizable>%s%s<name>%s.%s</name><type>%d</type></%s>") % (
+                tag, p["uniqueName"], label_block("description", p.get("description", p.get("displayName", p["uniqueName"])), lang),
+                label_block("displayname", p.get("displayName", p["uniqueName"]), lang), optional,
+                "<logicalentityname>%s</logicalentityname>" % table if table else "<logicalentityname />",
+                name, p["uniqueName"], API_TYPES[p["type"].lower()], tag)
+            files["customapis/%s/%s/%s/%s.xml" % (name, folder, p["uniqueName"], tag)] = pretty(xml, False)
+    return files
+
+
+def check_plugins(cfg_json, prefix):
+    errors = []
+    asm_types = set()
+    for a in cfg_json.get("pluginAssemblies", []):
+        if not a.get("path"):
+            errors.append("pluginAssemblies: an entry has no path")
+        asm_types.update(a.get("types", []))
+    has_auto = any(not a.get("types") for a in cfg_json.get("pluginAssemblies", []))
+    names = set()
+    for api in cfg_json.get("customApis", []):
+        name = api.get("uniqueName", "")
+        where = "custom API %s" % name
+        if not name.lower().startswith(prefix.lower() + "_"):
+            errors.append("%s: uniqueName must start with the publisher prefix %s_" % (where, prefix))
+        if name.lower() in names:
+            errors.append("%s is used twice" % where)
+        names.add(name.lower())
+        if api.get("plugin") and api["plugin"] not in asm_types and not has_auto:
+            errors.append("%s: plugin %s isn't a type of any entry in pluginAssemblies" % (where, api["plugin"]))
+        if api.get("stepType", "none").lower() not in STEP_TYPES:
+            errors.append("%s: stepType must be none, asyncOnly or syncAndAsync" % where)
+        if api.get("function") and api.get("stepType", "none").lower() != "none":
+            errors.append("%s: a function can't allow custom processing steps" % where)
+        seen = set()
+        for kind in ("requestParameters", "responseProperties"):
+            for p in api.get(kind, []):
+                pw = "%s %s" % (where, p.get("uniqueName"))
+                if not p.get("uniqueName"):
+                    errors.append("%s: a parameter has no uniqueName" % where)
+                    continue
+                if (kind, p["uniqueName"].lower()) in seen:
+                    errors.append("%s is used twice" % pw)
+                seen.add((kind, p["uniqueName"].lower()))
+                if p.get("type", "").lower() not in API_TYPES:
+                    errors.append("%s: type must be one of %s" % (pw, ", ".join(API_TYPES)))
+                if kind == "responseProperties" and "optional" in p:
+                    errors.append("%s: response properties can't be optional (import fails)" % pw)
+    return errors
+
+
+def data_csv(cfg_json, cfg):
+    """One CSV per table in "data", headed with display names, for the import wizard in a model-driven app
+    (Import from CSV). Choices are written as labels, yes/no as Yes/No, lookups as the target row's name."""
+    import csv
+    import io
+    out = {}
+    for block in cfg_json.get("data", []):
+        t = cfg["tables"][block["table"].lower()]
+        cols = table_columns(t)
+        keys = []
+        for row in block["rows"]:
+            keys += [k for k in row if k != "id" and k not in keys]
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\r\n")
+        w.writerow([cols[k.lower()][1] for k in keys])
+        for row in block["rows"]:
+            vals = []
+            for k in keys:
+                v = row.get(k, "")
+                kind, _, cdef = cols[k.lower()]
+                if kind == "bool" and v != "":
+                    v = "Yes" if v in (True, "true", "True", "Yes", 1) else "No"
+                elif kind in ("choice", "localchoice") and isinstance(v, int) and not isinstance(v, bool):
+                    opts = cfg_json_choice_options(cfg_json, cdef) or []
+                    base = cfg["option_base"]
+                    v = opts[v - base] if 0 <= v - base < len(opts) else v
+                vals.append(v)
+            w.writerow(vals)
+        out["%s.csv" % t["schemaName"]] = buf.getvalue().encode("utf-8-sig")
+    return out
+
+
+def cfg_json_choice_options(cfg_json, cdef):
+    if cdef.get("type") == "localchoice":
+        return cdef.get("options")
+    return next((c.get("options") for c in cfg_json.get("choices", []) if c.get("name") == cdef.get("choice")), None)
+
+
 # ---------------------------------------------------------------- checks
 
 def check(cfg_json, prefix):
@@ -609,6 +973,11 @@ def check(cfg_json, prefix):
                           "be its schema name (for example Account)" % (where, c["target"]), file=sys.stderr)
                 if c.get("onDelete", "RemoveLink") not in ("Cascade", "RemoveLink", "Restrict"):
                     errors.append("%s: onDelete must be Cascade, RemoveLink or Restrict" % where)
+            if c.get("type") == "text" and not 1 <= int(c.get("maxLength", 100)) <= 4000:
+                errors.append("%s: text maxLength must be 1 to 4000" % where)
+            if c.get("type") == "memo" and not 1 <= int(c.get("maxLength", 4000)) <= 1048576:
+                errors.append("%s: memo maxLength must be 1 to 1048576" % where)
+    errors += check_plugins(cfg_json, prefix)
     if not errors:
         errors += check_experience(cfg_json, prefix)
     return errors
@@ -804,13 +1173,20 @@ def build(cfg_json, args):
                 relationships.append(relationship_xml(lookup_name(t, c), t["schemaName"], c["target"], c["schemaName"],
                                                       "", version, lang, c.get("onDelete", "RemoveLink"), roles=True))
     apps = [app_xml(a, cfg) for a in cfg_json.get("apps", [])]
+    base_dir = os.path.dirname(os.path.abspath(args.config))
+    assemblies = load_assemblies(cfg_json, base_dir)
+    for api in cfg_json.get("customApis", []):
+        if api.get("plugin") and not any(api["plugin"] in a["types"] for a in assemblies):
+            raise ConfigError("custom API %s: plugin %s isn't a plug-in class in pluginAssemblies" % (api["uniqueName"], api["plugin"]))
+    asm_parts = [plugin_assembly_xml(a, version) for a in assemblies]
     customizations = (
         '<ImportExportXml xmlns:xsi="%s" %s><Entities>%s</Entities><Roles>%s</Roles><Workflows /><FieldSecurityProfiles />'
         "<Templates /><EntityMaps /><EntityRelationships>%s</EntityRelationships><OrganizationSettings />"
-        "<optionsets>%s</optionsets><CustomControls /><AppModuleSiteMaps>%s</AppModuleSiteMaps><AppModules>%s</AppModules>"
+        "<optionsets>%s</optionsets><CustomControls />%s<AppModuleSiteMaps>%s</AppModuleSiteMaps><AppModules>%s</AppModules>"
         "<EntityDataProviders /><Languages><Language>%d</Language></Languages></ImportExportXml>") % (
         XSI, ORG, "".join(entities), "".join(role_xml(r, cfg) for r in cfg_json.get("roles", [])), "".join(relationships),
         "".join(global_choice_xml(c, cfg) for c in cfg_json.get("choices", [])),
+        "<SolutionPluginAssemblies>%s</SolutionPluginAssemblies>" % "".join(x for x, _ in asm_parts) if asm_parts else "",
         "".join(sm for _, sm in apps), "".join(m for m, _ in apps), lang)
 
     roots = "".join('<RootComponent type="1" schemaName="%s" behavior="0" />' % t["schemaName"].lower() for t in tables)
@@ -818,6 +1194,8 @@ def build(cfg_json, args):
     roots += "".join('<RootComponent type="380" schemaName="%s" behavior="0" />' % v["schemaName"]
                      for v in cfg_json.get("environmentVariables", []))
     roots += "".join('<RootComponent type="20" id="{%s}" behavior="0" />' % role_id(r) for r in cfg_json.get("roles", []))
+    roots += "".join('<RootComponent type="91" id="{%s}" schemaName=%s behavior="0" />' % (a["id"], q(a["info"]["fullName"]))
+                     for a in assemblies)
     roots += "".join('<RootComponent type="62" schemaName="%s" behavior="0" /><RootComponent type="80" schemaName="%s" behavior="0" />'
                      % (a["uniqueName"], a["uniqueName"]) for a in cfg_json.get("apps", []))
     solution = (
@@ -832,11 +1210,16 @@ def build(cfg_json, args):
     files = {"solution.xml": pretty(solution, True), "customizations.xml": pretty(customizations, False),
              "[Content_Types].xml": ('<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/'
                                      'package/2006/content-types"><Default Extension="xml" ContentType="application/octet-stream" />'
-                                     "</Types>").encode("utf-8")}
+                                     '%s</Types>' % ('<Default Extension="dll" ContentType="application/octet-stream" />'
+                                                     if assemblies else "")).encode("utf-8")}
+    for a, (_, zip_path) in zip(assemblies, asm_parts):
+        files[zip_path] = open(a["path"], "rb").read()
+    for api in cfg_json.get("customApis", []):
+        files.update(custom_api_files(api, assemblies, lang))
     for v in cfg_json.get("environmentVariables", []):
         files["environmentvariabledefinitions/%s/environmentvariabledefinition.xml" % v["schemaName"]] = pretty(env_var_xml(v, cfg), False)
-    data = data_files(cfg_json, cfg) if cfg_json.get("data") else None
-    return files, pub_name, data
+    data = (data_files(cfg_json, cfg), data_csv(cfg_json, cfg)) if cfg_json.get("data") else None
+    return files, pub_name, data, assemblies
 
 
 def pretty(xml, declaration):
@@ -845,7 +1228,7 @@ def pretty(xml, declaration):
     return ET.tostring(root, encoding="utf-8", xml_declaration=declaration)
 
 
-def summary(cfg_json):
+def summary(cfg_json, assemblies=None):
     lines = []
     for t in cfg_json.get("tables", []):
         cols = ", ".join("%s (%s)" % (c["schemaName"], c["type"]) for c in t.get("columns", []))
@@ -867,6 +1250,13 @@ def summary(cfg_json):
             "%s > %s" % (ar["name"], ", ".join(g["name"] for g in ar.get("groups", []))) for ar in a.get("areas", []))))
     for d in cfg_json.get("data", []):
         lines.append("  data %s: %d rows" % (d["table"], len(d.get("rows", []))))
+    for a in assemblies or []:
+        lines.append("  plug-in assembly %s; classes %s" % (a["info"]["fullName"], ", ".join(a["types"])))
+    for api in cfg_json.get("customApis", []):
+        lines.append("  custom API %s%s: in %s; out %s" % (
+            api["uniqueName"], " (runs %s)" % api["plugin"] if api.get("plugin") else " (no plug-in)",
+            ", ".join("%s %s%s" % (p["uniqueName"], p["type"], "?" if p.get("optional") else "") for p in api.get("requestParameters", [])) or "nothing",
+            ", ".join("%s %s" % (p["uniqueName"], p["type"]) for p in api.get("responseProperties", [])) or "nothing"))
     return "\n".join(lines)
 
 
@@ -877,6 +1267,7 @@ def main():
     p.add_argument("--publisher-from", metavar="ZIP", help="Take the publisher from an exported solution zip instead of the JSON")
     p.add_argument("--keep-folder", metavar="DIR", help="Also write the unpacked files to this folder")
     p.add_argument("--data-output", help="Data zip to write when the file has \"data\" (default: <UniqueName>_<version>_data.zip next to the zip)")
+    p.add_argument("--data-csv", metavar="DIR", help="Also write the \"data\" rows as one CSV per table, for Import from CSV in an app")
     p.add_argument("--dry-run", action="store_true", help="Check the JSON and list what would be built; write nothing")
     args = p.parse_args()
     try:
@@ -884,7 +1275,7 @@ def main():
             cfg_json = json.load(f)
         if "solution" not in cfg_json or "uniqueName" not in cfg_json["solution"]:
             raise ConfigError("solution.uniqueName is missing")
-        files, pub_name, data_pkg = build(cfg_json, args)
+        files, pub_name, data_pkg, assemblies = build(cfg_json, args)
     except (ConfigError, json.JSONDecodeError, OSError, KeyError, zipfile.BadZipFile) as err:
         print("error: %s" % err, file=sys.stderr)
         return 1
@@ -892,7 +1283,7 @@ def main():
     print("%s %s (publisher %s): %d tables, %d choices, %d environment variables" % (
         sol["uniqueName"], sol.get("version", "1.0.0.0"), pub_name, len(cfg_json["tables"]),
         len(cfg_json.get("choices", [])), len(cfg_json.get("environmentVariables", []))))
-    print(summary(cfg_json))
+    print(summary(cfg_json, assemblies))
     if args.dry_run:
         print("dry run: nothing written")
         return 0
@@ -906,11 +1297,17 @@ def main():
             z.writestr(name, data)
     shutil.move(tmp.name, out)
     print("wrote %s" % out)
+    if data_pkg and args.data_csv:
+        os.makedirs(args.data_csv, exist_ok=True)
+        for name, content in data_pkg[1].items():
+            with open(os.path.join(args.data_csv, name), "wb") as f:
+                f.write(content)
+        print("wrote %d CSV files to %s (load each with Import from CSV on the table's grid)" % (len(data_pkg[1]), args.data_csv))
     if data_pkg:
         data_out = args.data_output or os.path.join(os.path.dirname(os.path.abspath(out)), "%s_%s_data.zip" % (
             sol["uniqueName"], sol.get("version", "1.0.0.0").replace(".", "_")))
         with zipfile.ZipFile(data_out, "w", zipfile.ZIP_DEFLATED) as z:
-            for name, content in data_pkg.items():
+            for name, content in data_pkg[0].items():
                 z.writestr(name, content)
         print("wrote %s (load it with: pac data import --data \"%s\")" % (data_out, data_out))
     if args.keep_folder:
