@@ -135,7 +135,7 @@ To try the tool first, build the demo: `python3 New-DataverseSolution.py example
 | `publisher` | `uniqueName`, `displayName`, `prefix`, `optionValuePrefix` (10000–99999). Not needed with `--publisher-from` |
 | `language` | Language code for every label, default `1033` (English) |
 | `choices` | Global choices: `name`, `displayName`, `description`, `options` (a list of labels) |
-| `environmentVariables` | `schemaName`, `displayName`, `description`, `type` (`string`, `number`, `boolean` or `json`), `required` |
+| `environmentVariables` | `schemaName`, `displayName`, `description`, `type` (`string`, `number`, `boolean` or `json`), `required`, `defaultValue` (for `json`, an object or array is written as JSON text). Leave secrets out of `defaultValue`: it travels in the zip; set them as current values in each environment |
 | `tables` | `schemaName`, `displayName`, `pluralName`, `description`, `entitySetName` (default: lower-case name + `s`), `primaryName` (`schemaName`, `displayName`, `maxLength`, `required`), `columns`, and optionally `views` and `forms` |
 | `roles` | `name`, `level` (`organization` by default; or `businessunit`, `parentchild`, `user`), `tables`: `{"table": access}` where access is `read` (Read, AppendTo), `write` (Create, Read, Write, Append, AppendTo), `full` (all eight) or a list such as `["Read", "Write"]`. `privileges`: extra privilege names, for example `prvReadSdkMessage` |
 | `apps` | `uniqueName` (with the prefix), `displayName`, `description`, `roles` (role names), `areas`: `[{"name", "groups": [{"name", "tables": [...]}]}]`, `allViews` |
