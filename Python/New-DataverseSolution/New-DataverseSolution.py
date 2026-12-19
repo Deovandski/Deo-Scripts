@@ -255,12 +255,17 @@ def global_choice_xml(choice, cfg):
 
 def env_var_xml(var, cfg):
     lang = cfg["language"]
-    return ('<environmentvariabledefinition schemaname="%s">'
+    default = var.get("defaultValue")
+    if default is not None and not isinstance(default, str):
+        default = json.dumps(default, ensure_ascii=False) if var.get("type", "string").lower() == "json" else str(default).lower() \
+            if isinstance(default, bool) else str(default)
+    return ('<environmentvariabledefinition schemaname="%s">%s'
             '<description default=%s><label description=%s languagecode="%d" /></description>'
             '<displayname default=%s><label description=%s languagecode="%d" /></displayname>'
             "<introducedversion>%s</introducedversion><iscustomizable>1</iscustomizable>"
             "<isrequired>%d</isrequired><secretstore>0</secretstore><type>%d</type></environmentvariabledefinition>") % (
-        var["schemaName"], q(var.get("description", "")), q(var.get("description", "")), lang,
+        var["schemaName"], "<defaultvalue>%s</defaultvalue>" % escape(default) if default is not None else "",
+        q(var.get("description", "")), q(var.get("description", "")), lang,
         q(var.get("displayName", var["schemaName"])), q(var.get("displayName", var["schemaName"])), lang,
         cfg["version"], 1 if var.get("required") else 0, ENV_TYPES[var.get("type", "string").lower()])
 
