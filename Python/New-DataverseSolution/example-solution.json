@@ -258,6 +258,12 @@
       ]
     }
   ],
+  "connectionReferences": [
+    { "logicalName": "demo_sharedcommondataserviceforapps_tracker", "displayName": "Project Tracker Dataverse", "connector": "shared_commondataserviceforapps" }
+  ],
+  "flows": [
+    { "name": "Count overdue tasks", "file": "example-flow.json", "on": false }
+  ],
   "data": [
     {
       "table": "demo_Project",
