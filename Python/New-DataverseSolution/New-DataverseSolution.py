@@ -920,6 +920,97 @@ def cfg_json_choice_options(cfg_json, cdef):
     return next((c.get("options") for c in cfg_json.get("choices", []) if c.get("name") == cdef.get("choice")), None)
 
 
+# ---------------------------------------------------------------- cloud flows and connection references
+
+def connector_id(connector):
+    c = connector.strip()
+    return c if c.startswith("/providers/") else "/providers/Microsoft.PowerApps/apis/" + c
+
+
+def flow_id(name):
+    return stable_id("flow", name)
+
+
+def load_flows(cfg_json, base_dir):
+    """Reads each flow's JSON file (Power Automate's exported clientdata format)."""
+    out = []
+    for f in cfg_json.get("flows", []):
+        path = f.get("file", "")
+        full = path if os.path.isabs(path) else os.path.join(base_dir, path)
+        if not os.path.isfile(full):
+            raise ConfigError("flow %s: file %s not found (path is relative to the JSON file)" % (f.get("name"), path))
+        try:
+            data = json.load(open(full, encoding="utf-8-sig"))
+        except ValueError as ex:
+            raise ConfigError("flow %s: %s isn't valid JSON: %s" % (f.get("name"), path, ex))
+        definition = (data.get("properties") or {}).get("definition")
+        if not isinstance(definition, dict) or "triggers" not in definition or "actions" not in definition:
+            raise ConfigError("flow %s: %s has no properties.definition with triggers and actions "
+                              "(use the format Power Automate exports)" % (f.get("name"), path))
+        refs = [((v or {}).get("connection") or {}).get("connectionReferenceLogicalName")
+                for v in ((data.get("properties") or {}).get("connectionReferences") or {}).values()]
+        out.append({"def": f, "data": data, "refs": [r for r in refs if r], "id": f.get("id") or flow_id(f["name"])})
+    return out
+
+
+def flow_parts(flows, version):
+    """The <Workflow> entries and the Workflows/ files."""
+    xml, files = [], {}
+    for fl in flows:
+        f = fl["def"]
+        on = bool(f.get("on"))
+        file_name = "%s-%s.json" % (re.sub(r"[^A-Za-z0-9]", "", f["name"]) or "Flow", fl["id"].upper())
+        files["Workflows/" + file_name] = json.dumps(fl["data"], indent=2, ensure_ascii=False).encode("utf-8")
+        xml.append(
+            '<Workflow WorkflowId="{%s}" Name=%s><JsonFileName>/Workflows/%s</JsonFileName><Type>1</Type>'
+            "<Subprocess>0</Subprocess><Category>5</Category><Mode>0</Mode><Scope>4</Scope><OnDemand>0</OnDemand>"
+            "<TriggerOnCreate>0</TriggerOnCreate><TriggerOnDelete>0</TriggerOnDelete><AsyncAutodelete>0</AsyncAutodelete>"
+            "<SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure><StateCode>%d</StateCode><StatusCode>%d</StatusCode>"
+            "<RunAs>1</RunAs><IsTransacted>1</IsTransacted><IntroducedVersion>%s</IntroducedVersion>"
+            "<IsCustomizable>1</IsCustomizable><BusinessProcessType>0</BusinessProcessType>"
+            "<IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>"
+            "<ModernFlowType>0</ModernFlowType><PrimaryEntity>none</PrimaryEntity><LocalizedNames>"
+            '<LocalizedName languagecode="1033" description=%s /></LocalizedNames></Workflow>' % (
+                fl["id"], q(f["name"]), file_name, 1 if on else 0, 2 if on else 1, version, q(f["name"])))
+    return "".join(xml), files
+
+
+def connection_reference_xml(cr):
+    return ('<connectionreference connectionreferencelogicalname="%s"><connectionreferencedisplayname>%s'
+            "</connectionreferencedisplayname><connectorid>%s</connectorid><iscustomizable>1</iscustomizable>"
+            "<promptingbehavior>0</promptingbehavior><statecode>0</statecode><statuscode>1</statuscode>"
+            "</connectionreference>") % (cr["logicalName"], escape(cr.get("displayName", cr["logicalName"])),
+                                         escape(connector_id(cr["connector"])))
+
+
+def check_flows(cfg_json, prefix):
+    errors = []
+    names = set()
+    for cr in cfg_json.get("connectionReferences", []):
+        n = cr.get("logicalName", "")
+        where = "connection reference %s" % n
+        if not n.lower().startswith(prefix.lower() + "_"):
+            errors.append("%s: logicalName must start with the publisher prefix %s_" % (where, prefix))
+        if n.lower() in names:
+            errors.append("%s is used twice" % where)
+        names.add(n.lower())
+        if not cr.get("connector"):
+            errors.append("%s: connector is missing (for example shared_commondataserviceforapps)" % where)
+        if len(cr.get("displayName", "")) > 100:
+            errors.append("%s: displayName is over 100 characters" % where)
+    flows = set()
+    for f in cfg_json.get("flows", []):
+        n = f.get("name", "")
+        if not n:
+            errors.append("a flow has no name")
+        if n.lower() in flows:
+            errors.append("flow %s is used twice" % n)
+        flows.add(n.lower())
+        if not f.get("file"):
+            errors.append("flow %s: file is missing" % n)
+    return errors
+
+
 # ---------------------------------------------------------------- checks
 
 def check(cfg_json, prefix):
@@ -991,6 +1082,7 @@ def check(cfg_json, prefix):
             if c.get("type") == "memo" and not 1 <= int(c.get("maxLength", 4000)) <= 1048576:
                 errors.append("%s: memo maxLength must be 1 to 1048576" % where)
     errors += check_plugins(cfg_json, prefix)
+    errors += check_flows(cfg_json, prefix)
     if not errors:
         errors += check_experience(cfg_json, prefix)
     return errors
@@ -1192,21 +1284,32 @@ def build(cfg_json, args):
         if api.get("plugin") and not any(api["plugin"] in a["types"] for a in assemblies):
             raise ConfigError("custom API %s: plugin %s isn't a plug-in class in pluginAssemblies" % (api["uniqueName"], api["plugin"]))
     asm_parts = [plugin_assembly_xml(a, version) for a in assemblies]
+    flows = load_flows(cfg_json, base_dir)
+    declared = set(cr["logicalName"].lower() for cr in cfg_json.get("connectionReferences", []))
+    for fl in flows:
+        for ref in fl["refs"]:
+            if ref.lower() not in declared:
+                raise ConfigError("flow %s uses connection reference %s, which isn't in connectionReferences" % (fl["def"]["name"], ref))
+    flow_xml, flow_files = flow_parts(flows, version)
+    crs = "".join(connection_reference_xml(cr) for cr in cfg_json.get("connectionReferences", []))
     customizations = (
-        '<ImportExportXml xmlns:xsi="%s" %s><Entities>%s</Entities><Roles>%s</Roles><Workflows /><FieldSecurityProfiles />'
+        '<ImportExportXml xmlns:xsi="%s" %s><Entities>%s</Entities><Roles>%s</Roles>%s<FieldSecurityProfiles />'
         "<Templates /><EntityMaps /><EntityRelationships>%s</EntityRelationships><OrganizationSettings />"
         "<optionsets>%s</optionsets><CustomControls />%s<AppModuleSiteMaps>%s</AppModuleSiteMaps><AppModules>%s</AppModules>"
-        "<EntityDataProviders /><Languages><Language>%d</Language></Languages></ImportExportXml>") % (
-        XSI, ORG, "".join(entities), "".join(role_xml(r, cfg) for r in cfg_json.get("roles", [])), "".join(relationships),
+        "<EntityDataProviders />%s<Languages><Language>%d</Language></Languages></ImportExportXml>") % (
+        XSI, ORG, "".join(entities), "".join(role_xml(r, cfg) for r in cfg_json.get("roles", [])),
+        "<Workflows>%s</Workflows>" % flow_xml if flow_xml else "<Workflows />", "".join(relationships),
         "".join(global_choice_xml(c, cfg) for c in cfg_json.get("choices", [])),
         "<SolutionPluginAssemblies>%s</SolutionPluginAssemblies>" % "".join(x for x, _ in asm_parts) if asm_parts else "",
-        "".join(sm for _, sm in apps), "".join(m for m, _ in apps), lang)
+        "".join(sm for _, sm in apps), "".join(m for m, _ in apps),
+        "<connectionreferences>%s</connectionreferences>" % crs if crs else "", lang)
 
     roots = "".join('<RootComponent type="1" schemaName="%s" behavior="0" />' % t["schemaName"].lower() for t in tables)
     roots += "".join('<RootComponent type="9" schemaName="%s" behavior="0" />' % c["name"] for c in cfg_json.get("choices", []))
     roots += "".join('<RootComponent type="380" schemaName="%s" behavior="0" />' % v["schemaName"]
                      for v in cfg_json.get("environmentVariables", []))
     roots += "".join('<RootComponent type="20" id="{%s}" behavior="0" />' % role_id(r) for r in cfg_json.get("roles", []))
+    roots += "".join('<RootComponent type="29" id="{%s}" behavior="0" />' % fl["id"] for fl in flows)
     roots += "".join('<RootComponent type="91" id="{%s}" schemaName=%s behavior="0" />' % (a["id"], q(a["info"]["fullName"]))
                      for a in assemblies)
     roots += "".join('<RootComponent type="62" schemaName="%s" behavior="0" /><RootComponent type="80" schemaName="%s" behavior="0" />'
@@ -1223,8 +1326,10 @@ def build(cfg_json, args):
     files = {"solution.xml": pretty(solution, True), "customizations.xml": pretty(customizations, False),
              "[Content_Types].xml": ('<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/'
                                      'package/2006/content-types"><Default Extension="xml" ContentType="application/octet-stream" />'
-                                     '%s</Types>' % ('<Default Extension="dll" ContentType="application/octet-stream" />'
-                                                     if assemblies else "")).encode("utf-8")}
+                                     '%s</Types>' % "".join('<Default Extension="%s" ContentType="application/octet-stream" />' % ext
+                                                            for ext, used in (("dll", assemblies), ("json", flows)) if used)
+                                     ).encode("utf-8")}
+    files.update(flow_files)
     for a, (_, zip_path) in zip(assemblies, asm_parts):
         files[zip_path] = open(a["path"], "rb").read()
     for api in cfg_json.get("customApis", []):
@@ -1265,6 +1370,10 @@ def summary(cfg_json, assemblies=None):
         lines.append("  data %s: %d rows" % (d["table"], len(d.get("rows", []))))
     for a in assemblies or []:
         lines.append("  plug-in assembly %s; classes %s" % (a["info"]["fullName"], ", ".join(a["types"])))
+    for cr in cfg_json.get("connectionReferences", []):
+        lines.append("  connection reference %s (%s)" % (cr["logicalName"], connector_id(cr["connector"]).split("/")[-1]))
+    for f in cfg_json.get("flows", []):
+        lines.append("  flow %s (%s, %s)" % (f["name"], f["file"], "on" if f.get("on") else "off: turn it on after import"))
     for api in cfg_json.get("customApis", []):
         lines.append("  custom API %s%s: in %s; out %s" % (
             api["uniqueName"], " (runs %s)" % api["plugin"] if api.get("plugin") else " (no plug-in)",
