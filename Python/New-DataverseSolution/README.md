@@ -187,6 +187,7 @@ A lookup's `target` can be a table already in the environment (for example `Acco
 | `executePrivilege` | A privilege name callers need, for example `prvReadcontoso_project` |
 | `workflowAction` | `true` to offer it as a classic workflow step |
 | `requestParameters` | `[{"uniqueName", "type", "displayName", "description", "optional", "table"}]` |
+| | Lengths: the API's `description` up to 300 characters and `displayName` up to 100; each parameter's and property's `description` and `displayName` up to 100. Dataverse rejects the whole import past these, so the tool refuses them first |
 | `responseProperties` | `[{"uniqueName", "type", "displayName", "description", "table"}]`; no `optional` here, Dataverse rejects it |
 
 Parameter types: `bool`, `datetime`, `decimal`, `entity`, `entitycollection`, `entityreference`, `float`, `int`, `money`, `picklist`, `string`, `stringarray`, `guid`. `table` limits an `entity` or `entityreference` to one table.

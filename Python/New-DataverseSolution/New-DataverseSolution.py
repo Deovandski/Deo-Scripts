@@ -851,6 +851,11 @@ def check_plugins(cfg_json, prefix):
         if name.lower() in names:
             errors.append("%s is used twice" % where)
         names.add(name.lower())
+        # Dataverse column limits (customapi, customapirequestparameter, customapiresponseproperty); import fails past them
+        if len(api.get("description", "")) > 300:
+            errors.append("%s: description is %d characters; the limit is 300" % (where, len(api["description"])))
+        if len(api.get("displayName", "")) > 100:
+            errors.append("%s: displayName is %d characters; the limit is 100" % (where, len(api["displayName"])))
         if api.get("plugin") and api["plugin"] not in asm_types and not has_auto:
             errors.append("%s: plugin %s isn't a type of any entry in pluginAssemblies" % (where, api["plugin"]))
         if api.get("stepType", "none").lower() not in STEP_TYPES:
@@ -867,6 +872,9 @@ def check_plugins(cfg_json, prefix):
                 if (kind, p["uniqueName"].lower()) in seen:
                     errors.append("%s is used twice" % pw)
                 seen.add((kind, p["uniqueName"].lower()))
+                for key in ("description", "displayName"):
+                    if len(p.get(key, "")) > 100:
+                        errors.append("%s: %s is %d characters; the limit is 100" % (pw, key, len(p[key])))
                 if p.get("type", "").lower() not in API_TYPES:
                     errors.append("%s: type must be one of %s" % (pw, ", ".join(API_TYPES)))
                 if kind == "responseProperties" and "optional" in p:
