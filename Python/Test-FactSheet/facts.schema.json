@@ -1,0 +1,448 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "PlaceFacts",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "revision",
+  "place",
+  "name",
+  "status",
+  "step",
+  "facts",
+  "changes",
+  "states",
+  "groups",
+  "rooms",
+  "beings",
+  "fixed",
+  "effects",
+  "limits",
+  "free"
+ ],
+ "properties": {
+  "format": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "place": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "status": {
+   "type": "string",
+   "enum": [
+    "draft",
+    "official"
+   ]
+  },
+  "step": {
+   "type": "string"
+  },
+  "facts": {
+   "type": "array",
+   "items": {
+    "title": "Fact",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "says",
+     "basis",
+     "source",
+     "layer"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "says": {
+      "type": "string"
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "layer": {
+      "type": "string",
+      "enum": [
+       "public",
+       "bts"
+      ]
+     }
+    }
+   }
+  },
+  "changes": {
+   "type": "array",
+   "items": {
+    "title": "Change",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "what",
+     "every",
+     "unit",
+     "because"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "what": {
+      "type": "string"
+     },
+     "every": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "unit": {
+      "type": "string"
+     },
+     "because": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "states": {
+   "type": "array",
+   "items": {
+    "title": "State",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "level",
+     "name",
+     "means"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "name": {
+      "type": "string"
+     },
+     "means": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "groups": {
+   "type": "array",
+   "items": {
+    "title": "Group",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "name": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "rooms": {
+   "type": "array",
+   "items": {
+    "title": "RoomKind",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "group",
+     "basis",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "group": {
+      "type": "string"
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "beings": {
+   "type": "array",
+   "items": {
+    "title": "Being",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "hostile",
+     "basis",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "hostile": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "fixed": {
+   "type": "array",
+   "items": {
+    "title": "FixedSpot",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "room",
+     "at",
+     "way_in",
+     "basis",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "room": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "way_in": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "effects": {
+   "type": "array",
+   "items": {
+    "title": "Effect",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "says",
+     "zone",
+     "level",
+     "because",
+     "basis",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "says": {
+      "type": "string"
+     },
+     "zone": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "because": {
+      "type": "string"
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "limits": {
+   "type": "array",
+   "items": {
+    "title": "Limit",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "says",
+     "test",
+     "about",
+     "number",
+     "within",
+     "strength",
+     "because",
+     "basis",
+     "source"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "says": {
+      "type": "string"
+     },
+     "test": {
+      "type": "string",
+      "enum": [
+       "known-rooms",
+       "known-beings",
+       "all-reached",
+       "changes",
+       "rises-with-state",
+       "at-most-beings",
+       "at-most-rooms",
+       "at-least-group",
+       "groups-joined",
+       "has-fixed",
+       "average-way"
+      ]
+     },
+     "about": {
+      "type": "string"
+     },
+     "number": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "within": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "strength": {
+      "type": "string",
+      "enum": [
+       "always",
+       "usually"
+      ]
+     },
+     "because": {
+      "type": "string"
+     },
+     "basis": {
+      "type": "string",
+      "enum": [
+       "written",
+       "ruled",
+       "proposed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "free": {
+   "type": "array",
+   "items": {
+    "title": "Free",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "says"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "says": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "_about": "What this repository gathers from others before each build. Change everything here for your own; README.md explains each part.",
+ "folder": "game/world",
+ "sources": {
+  "world": { "repo": "your-name/your-world" },
+  "atlas": { "repo": "your-name/your-atlas", "ref": "main" }
+ },
+ "files": [
+  {
+   "source": "world", "from": "content/map.json", "to": "map.json", "format": 1,
+   "keep": { "size": true, "scale": true, "places": ["id", "name", "kind", "x", "y"] }
+  },
+  { "source": "world", "from": "content/towns", "to": "towns", "only": ["*.json", "*.png"] },
+  { "source": "atlas", "from": "trade/trade.json", "to": "trade.json", "format": 1, "without": "the game has no market." }
+ ]
+}

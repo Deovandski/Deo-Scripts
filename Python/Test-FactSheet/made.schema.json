@@ -1,0 +1,169 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "MadePlace",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "place",
+  "revision",
+  "game",
+  "reasons",
+  "days"
+ ],
+ "properties": {
+  "format": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "place": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "game": {
+   "type": "string"
+  },
+  "reasons": {
+   "type": "array",
+   "items": {
+    "title": "Reason",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "limit",
+     "says"
+    ],
+    "properties": {
+     "limit": {
+      "type": "string"
+     },
+     "says": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "days": {
+   "type": "array",
+   "items": {
+    "title": "Day",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "day",
+     "state",
+     "starts",
+     "rooms",
+     "ways",
+     "lives"
+    ],
+    "properties": {
+     "day": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "state": {
+      "type": "string"
+     },
+     "starts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rooms": {
+      "type": "array",
+      "items": {
+       "title": "Room",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "kind",
+        "group",
+        "floor",
+        "fixed"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "group": {
+         "type": "string"
+        },
+        "floor": {
+         "type": "integer"
+        },
+        "fixed": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "ways": {
+      "type": "array",
+      "items": {
+       "title": "Way",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "a",
+        "b",
+        "steps"
+       ],
+       "properties": {
+        "a": {
+         "type": "string"
+        },
+        "b": {
+         "type": "string"
+        },
+        "steps": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      }
+     },
+     "lives": {
+      "type": "array",
+      "items": {
+       "title": "Living",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "room",
+        "being",
+        "count",
+        "own"
+       ],
+       "properties": {
+        "room": {
+         "type": "string"
+        },
+        "being": {
+         "type": "string"
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "own": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,33 @@
+# Copy to .github/workflows/sync-data.yml in the repository that gets the files.
+#
+# Once a day it compares them with the other repository. When something is new it opens one pull request for each set of
+# sync-data.json, or updates the one already open. It copies files and runs nothing from the other repository. You merge.
+#
+# Do this once: Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and approve pull
+# requests". Without it the branch is still pushed, and the run says where to open the pull request by hand.
+name: Sync data
+
+on:
+  schedule:
+    - cron: "39 3 * * *"
+      timezone: "America/Chicago"   # CHANGE THIS to where you live, or remove the line for UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write        # push the branches
+  pull-requests: write
+  actions: write         # start the checks named under "start": a pull request opened by a workflow doesn't start them
+
+concurrency:
+  group: sync-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/Sync-RepoData.py sync-data.json --offer
+        env:
+          GH_TOKEN: ${{ github.token }}

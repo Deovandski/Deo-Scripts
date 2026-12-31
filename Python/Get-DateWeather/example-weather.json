@@ -1,0 +1,65 @@
+{
+ "_about": "Weather rules for a made-up island, to copy and change. README.md explains each part.",
+ "seed": 20261231,
+ "seasons": [
+  { "name": "Spring", "days": 91 },
+  { "name": "Summer", "days": 92 },
+  { "name": "Autumn", "days": 91 },
+  { "name": "Winter", "days": 91 }
+ ],
+ "day_curve": [-0.65, -0.75, -0.8, -0.85, -0.9, -0.85, -0.7, -0.4, -0.1, 0.2, 0.5, 0.75, 0.9, 1, 1, 0.95, 0.8, 0.6, 0.35, 0.1, -0.1, -0.3, -0.45, -0.55],
+ "drift": [260, 60],
+ "spell": 3.5,
+ "size": { "front": 1100, "shower": 420, "wet": 3000, "fog": 700, "mood": 1600 },
+ "snow_at": 1,
+ "cold_snap": { "seasons": [0, 0, 0, 1], "drop": 9, "lift": 2 },
+ "climates": {
+  "coast": {
+   "name": "Harbour towns and beaches",
+   "temperature": [12, 21, 14, 7],
+   "humidity": [76, 72, 80, 82],
+   "swing": 3,
+   "odds": [[34, 28, 26, 4, 8], [52, 26, 13, 6, 3], [28, 30, 28, 6, 8], [22, 34, 32, 4, 8]]
+  },
+  "hills": {
+   "name": "The green hills inland",
+   "temperature": [9, 18, 10, 1],
+   "humidity": [70, 62, 74, 78],
+   "swing": 5,
+   "odds": [[36, 28, 24, 6, 6], [50, 24, 13, 10, 3], [30, 32, 24, 5, 9], [26, 36, 28, 2, 8]]
+  },
+  "peaks": {
+   "name": "The mountain above the clouds",
+   "temperature": [1, 9, 2, -7],
+   "humidity": [58, 52, 60, 62],
+   "swing": 6,
+   "odds": [[40, 24, 26, 4, 6], [54, 22, 12, 9, 3], [38, 26, 26, 3, 7], [36, 26, 30, 1, 7]]
+  },
+  "jungle": {
+   "name": "The wet south, where it rains every afternoon",
+   "temperature": [26, 28, 27, 25],
+   "humidity": [86, 88, 87, 85],
+   "swing": 3,
+   "steady": 0.4,
+   "lag": 1,
+   "every_day": { "weather": "rain", "slots": [15, 16] },
+   "odds": [[30, 24, 30, 12, 4], [26, 22, 34, 15, 3], [30, 24, 30, 12, 4], [36, 26, 26, 8, 4]]
+  },
+  "marsh": {
+   "name": "The marsh whose fog never lifts",
+   "temperature": [11, 17, 12, 6],
+   "humidity": [92, 90, 94, 94],
+   "swing": 2,
+   "steady": 0.6,
+   "always_fog": true,
+   "odds": [[20, 30, 36, 4, 10], [28, 32, 26, 6, 8], [18, 30, 38, 4, 10], [18, 34, 36, 2, 10]]
+  }
+ },
+ "places": {
+  "lantern-bay": { "x": 420, "y": 610, "climate": "coast" },
+  "millbrook": { "x": 980, "y": 540, "climate": "hills" },
+  "cloudgate": { "x": 1310, "y": 380, "climate": "peaks" },
+  "palmreach": { "x": 1150, "y": 1240, "climate": "jungle" },
+  "old-fen": { "x": 700, "y": 960, "climate": "marsh" }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "_about": "What this repository copies from another one. Change everything here for your own two repositories; README.md explains each part.",
+ "source": "your-name/your-world",
+ "sets": [
+  {
+   "name": "towns",
+   "title": "Towns",
+   "note": "Look at the pictures under **Files changed**. Merging this gives them to the game.",
+   "copy": [
+    { "from": "towns", "to": "data/towns", "only": ["*.json", "*.png"], "except": ["drafts/*"] }
+   ],
+   "check": [
+    { "files": "data/towns/*.json", "format": 1, "need": ["id", "name", "size"], "names_files": ["pictures.*.file"] }
+   ],
+   "start": ["check.yml"]
+  },
+  {
+   "name": "map",
+   "title": "The map",
+   "note": "Merging this gives the new map to the game.",
+   "copy": [
+    { "from": "world/map.json", "to": "data/map.json" },
+    { "from": "world/roads.json", "to": "data/roads.json" }
+   ],
+   "check": [
+    { "files": "data/map.json", "need": ["places", "scale.km_per_px"] }
+   ],
+   "start": ["check.yml"]
+  }
+ ]
+}
