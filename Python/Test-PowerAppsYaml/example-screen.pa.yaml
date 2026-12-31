@@ -1,0 +1,71 @@
+Screens:
+  scrProjects:
+    Properties:
+      Fill: =RGBA(250, 249, 248, 1)
+      OnVisible: |-
+        =ClearCollect(colProjects, Filter(Projects, demo_status <> 'Project Status'.Closed));
+        UpdateContext({locProject: First(colProjects)})
+    Children:
+      - prjTitle:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Projects"
+            X: =24
+            Y: =0
+            Width: =600
+            Height: =60
+            Size: =15
+      - prjList:
+          Control: Gallery@2.15.0
+          Variant: Vertical
+          Properties:
+            Items: =colProjects
+            X: =20
+            Y: =72
+            Width: =500
+            Height: =680
+            TemplateSize: =48
+            OnSelect: |-
+              =UpdateContext({locProject: ThisItem})
+          Children:
+            - prjName:
+                Control: Label@2.5.1
+                Properties:
+                  Text: =ThisItem.demo_name & "  ·  " & Text(ThisItem.demo_status)
+                  X: =8
+                  Y: =0
+                  Width: =Parent.TemplateWidth - 16
+                  Height: =48
+      - prjTasks:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              =If(IsBlank(locProject), "",
+                  Text(CountRows(Filter(Tasks, 'Project'.demo_projectid = locProject.demo_projectid))) & " tasks, " &
+                  Text(CountRows(Filter(Tasks, 'Project'.demo_projectid = locProject.demo_projectid && demo_priority = 'Priority (Tasks)'.High))) & " high priority")
+            X: =540
+            Y: =72
+            Width: =600
+            Height: =40
+      - prjClose:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Close project"
+            X: =540
+            Y: =124
+            Width: =200
+            Height: =40
+            DisplayMode: =If(IsBlank(locProject), DisplayMode.Disabled, DisplayMode.Edit)
+            OnSelect: |-
+              =IfError(
+                  Patch(Projects, locProject, {demo_status: 'Project Status'.Closed});
+                  Notify("Closed " & locProject.demo_name, NotificationType.Success),
+                  Notify("Couldn't close it: " & FirstError.Message, NotificationType.Error)
+              );
+              Select(prjRefresh)
+      - prjRefresh:
+          Control: Classic/Button@2.2.0
+          Properties:
+            Text: ="Refresh"
+            Visible: =false
+            OnSelect: =ClearCollect(colProjects, Filter(Projects, demo_status <> 'Project Status'.Closed))
