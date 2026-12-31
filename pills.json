@@ -1,0 +1,12 @@
+{
+ "tests": {
+  "passed": 32,
+  "failed": 0,
+  "skipped": 6
+ },
+ "coverage": {
+  "percent": 71,
+  "lines": 5525,
+  "covered": 3939
+ }
+}
