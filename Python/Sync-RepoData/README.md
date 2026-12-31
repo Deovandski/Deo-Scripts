@@ -21,7 +21,7 @@ It comes from [#HusbandOutWorld](https://github.com/Deovandski/HusbandOutWorld),
 
 - Python 3.8 or newer and git. `--offer` also needs the `gh` command, which GitHub's runners have.
 - The source has to be a public repository, or one that git can read where this runs.
-- Tested on Linux. Copying was also tested on real repositories; the pull requests were tested with a stand-in for `gh`, not yet in a real GitHub Actions run. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Copying runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), and was tested on real repositories. The pull requests (`--offer`) were tested with a stand-in for `gh`, not yet in a real GitHub Actions run.
 
 ## Files
 

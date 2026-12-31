@@ -130,7 +130,7 @@ $settingNames = 'Project', 'PublishDir', 'ManifestTemplate', 'AssetsDir', 'Ident
                 'Name', 'Version', 'Architecture', 'Language', 'PublishArgs'
 $settingsFile = Join-Path $Root 'packaging\msix-package.json'
 if (Test-Path -LiteralPath $settingsFile) {
-    try { $settings = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json }
+    try { $settings = Get-Content -LiteralPath $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json }
     catch { Fail "packaging\msix-package.json isn't valid JSON: $($_.Exception.Message)" }
     foreach ($property in $settings.PSObject.Properties) {
         if ($settingNames -notcontains $property.Name) {
@@ -184,7 +184,7 @@ if (-not $Name) {
 # --- Version: 1.2.3 -> 1.2.3.0 ---
 function Read-XmlVersion([string]$file) {
     if (-not $file -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
-    try { $xml = [xml](Get-Content -LiteralPath $file -Raw) } catch { return $null }
+    try { $xml = [xml](Get-Content -LiteralPath $file -Raw -Encoding UTF8) } catch { return $null }
     foreach ($node in $xml.SelectNodes("//*[local-name()='Version']")) {
         if ($node.InnerText.Trim()) { return $node.InnerText.Trim() }
     }
@@ -209,7 +209,7 @@ if ($env:STORE_IDENTITY_NAME) {
     $source = 'environment variables'
 }
 elseif (Test-Path -LiteralPath $IdentityFile -PathType Leaf) {
-    try { $identity = Get-Content -LiteralPath $IdentityFile -Raw | ConvertFrom-Json }
+    try { $identity = Get-Content -LiteralPath $IdentityFile -Raw -Encoding UTF8 | ConvertFrom-Json }
     catch { Fail "$IdentityFile isn't valid JSON: $($_.Exception.Message)" }
     $source = $IdentityFile
 }
@@ -256,7 +256,7 @@ $values['Version'] = $msixVersion
 $values['Architecture'] = $Architecture
 if (-not $values.ContainsKey('Name')) { $values['Name'] = $Name }
 
-$manifest = Get-Content -LiteralPath $ManifestTemplate -Raw
+$manifest = Get-Content -LiteralPath $ManifestTemplate -Raw -Encoding UTF8
 foreach ($key in $values.Keys) {
     $manifest = $manifest.Replace("{{$key}}", [System.Security.SecurityElement]::Escape($values[$key]))
 }

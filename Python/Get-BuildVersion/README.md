@@ -18,7 +18,7 @@ It comes from Sinoi the Fisherman ([Deovandski/Sinoi-the-fisherman](https://gith
 ## Requirements
 
 - Python 3.8 or newer and git. Nothing to install.
-- Tested on Linux, in a test repository with merges, for all four presets. It's plain Python and git, so it should work on Windows and macOS, but it hasn't been run there.
+- Tested on Linux, in a test repository with merges, for all four presets. The Godot preset also runs on Windows and macOS in [the repository's checks](../../.github/checks/).
 
 ## Setup
 

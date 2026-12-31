@@ -22,7 +22,7 @@ It comes from [The Lenders of Vraki](https://github.com/Deovandski/The-Lenders-o
 
 - Python 3.8 or newer and git 2.25 or newer.
 - The sources have to be public repositories, or ones that git can read where this runs.
-- Tested on Linux. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change.
 
 ## Files
 

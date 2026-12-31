@@ -70,7 +70,7 @@ def stamp(src, dst, text):
 
 
 def run(cmd, cwd=None, timeout=900):
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
     if r.returncode != 0:
         sys.exit("%s failed:\n%s\n%s" % (" ".join(cmd), r.stdout[-2000:], r.stderr[-2000:]))
     return r
@@ -150,4 +150,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

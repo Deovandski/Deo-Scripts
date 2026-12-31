@@ -142,4 +142,4 @@ Common Partner Center rejections, and what to change:
 - **SDK lookup:** `Find-SdkTool` takes the newest `Windows Kits\10\bin\10.*\x64` folder that has the tool.
 - Keep the script **ASCII-only** and Windows PowerShell 5.1 compatible (see [CLAUDE.md](../../CLAUDE.md)).
 
-Based on `tools/Build-StorePackage.ps1` in [Deo's Framework 16 LED Matrix Manager](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager), which builds that app's Store package. This generic version hasn't been run on Windows yet: try `-DryRun` first, and report anything odd as an issue.
+Based on `tools/Build-StorePackage.ps1` in [Deo's Framework 16 LED Matrix Manager](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager), which builds that app's Store package. It runs in Windows PowerShell 5.1 in [the repository's checks](../../.github/checks/) at every change, on made-up app files with `-PublishDir`. Publishing a .NET project (`-Project`), `-Register` and an upload to the Store aren't part of that: try `-DryRun` first.

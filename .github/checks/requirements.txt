@@ -1,0 +1,6 @@
+# What .github/checks needs. The scripts themselves say in their README what each one needs.
+pillow
+pillow-heif
+PyYAML
+jsonschema
+git-filter-repo; sys_platform == "win32"

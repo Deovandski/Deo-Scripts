@@ -1,0 +1,37 @@
+name: Checks
+
+# Runs every script for real on small made-up files, in Windows, macOS and Linux, because nobody can run them there while
+# writing them. What is tried, and what isn't: .github/checks/.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Scripts on ${{ matrix.name }}
+    # Never runs code from somebody else's fork (CLAUDE.md, "Outside contributions").
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+          - { name: Linux, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet -r .github/checks/requirements.txt
+      - run: python -m unittest discover -s .github/checks -v
+      - name: The weather is the same in JavaScript
+        working-directory: Python/Get-DateWeather
+        run: node check-examples.mjs example-weather.json examples.json

@@ -184,10 +184,13 @@ def main():
         print(f"{out} is up to date ({len(found)} strings)")
         return 0
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
+    with out.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
     print(f"wrote {out}: {len(found)} strings")
     return 0
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

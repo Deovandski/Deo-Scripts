@@ -25,7 +25,7 @@ and `StoreListing/AppTileIcon-300x300.png` next to that folder (or `--listing`),
 ## Requirements
 
 - Python 3.8 or newer and [Pillow](https://pypi.org/project/pillow/): `python3 -m pip install pillow`.
-- Tested on Linux (the sizes, names and colours were checked). It's plain Python, so it should work on Windows and macOS, but it hasn't been run there or packed into a real MSIX.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change. There, on Windows, Build-MsixStorePackage also packs its logos into a real `.msix`.
 
 ## Setup
 

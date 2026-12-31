@@ -24,7 +24,7 @@ It comes from Sinoi the Fisherman's build ([#366](https://github.com/Deovandski/
 
 - Python 3.8 or newer and git.
 - A connection to github.com (not for `--check`).
-- Tested on Linux. It's plain Python and git, so it should work on Windows and macOS, but it hasn't been run there.
+- Tested on Linux. `--check` also runs on Windows and macOS in [the repository's checks](../../.github/checks/); looking up releases on GitHub hasn't been tried there.
 
 ## Setup
 

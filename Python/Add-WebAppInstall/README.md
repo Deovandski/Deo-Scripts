@@ -34,7 +34,7 @@ What the worker does on the reader's device:
 - Python 3.8 or newer.
 - Pillow (`pip install Pillow`) when the config names a logo or shortcut images.
 - The site served over HTTPS (GitHub Pages is), or browsers won't run the worker.
-- Tested on Linux, and the worker was checked for JavaScript errors, but it hasn't been installed from a real browser in this form. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change. The worker was checked for JavaScript errors, but it hasn't been installed from a real browser in this form.
 
 ## Files
 

@@ -20,6 +20,7 @@ Deovandski, 2026-12-06: "on the original repo owned by Deovandski, any changes p
     <Script-Name>_Runner.cmd  (optional) double-click launcher
     README.md               explainer for that script
 assets/                     images used by the main README (e.g. the banner)
+.github/checks/             runs the scripts on Windows, macOS and Linux (see "Checks")
 README.md                   main README: index of every script
 CLAUDE.md
 LICENSE
@@ -55,4 +56,13 @@ When a script is renamed or removed, update or remove its row in the main README
 - **Runners:** a script that needs admin rights or awkward command-line flags (like `-ExecutionPolicy Bypass`) should get a `<Script-Name>_Runner.cmd` in the same folder. It should find the script with `%~dp0` (so it works locally or from a network share), elevate itself if needed, pass through `%*`, show the exit code, and `pause` at the end. The README must say not to use the runner for scheduled tasks, because of the `pause`.
 - **Line endings:** `.cmd` and `.bat` files must be committed with **CRLF** line endings (`.gitattributes` marks them `-text` so git never converts them). Check with `file <name>.cmd` before committing.
 - Prefer a dry-run or `-WhatIf` mode for anything that copies, moves or deletes data.
-- Scripts can't be run in Claude's Linux sandbox. Say so when a change hasn't been tested on the target OS.
+- PowerShell and Batch scripts can't be run in Claude's Linux sandbox. The checks below run them on Windows. Say so when a change hasn't been tested on the target OS.
+- **Python prints and reads UTF-8.** On Windows it doesn't by itself, and stops at the first `海` in a file name. Keep the two `reconfigure` lines under `if __name__ == "__main__":`, give `open()` and `subprocess.run()` an `encoding`, and write files people commit with `newline="\n"`. In Windows PowerShell, read text with `Get-Content -Encoding UTF8`.
+
+## Checks
+
+`.github/workflows/checks.yml` runs `.github/checks/` on every pull request, on Windows, macOS and Linux: the rules above that a machine can check, and nearly every script on small made-up files. It skips pull requests from forks, because of the first rule on this page.
+
+- Run them yourself: `python3 -m pip install -r .github/checks/requirements.txt`, then `python3 -m unittest discover -s .github/checks`. The PowerShell ones only run on Windows.
+- **A new script gets a test there,** with a name in another alphabet in its made-up files.
+- **Not run there:** Capture-GodotScreens and Test-GodotWebDeploy (they need Godot or Chrome), Backup-GitHubRepos and Download-BloggerImages (they download), and what only happens on GitHub, in Power Apps or in the Store.

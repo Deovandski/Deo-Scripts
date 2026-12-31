@@ -23,7 +23,7 @@ Text is known by a short hash of its original, so moving a page or changing its 
 ## Requirements
 
 - Python 3.8 or newer. Nothing to install.
-- Tested on Linux. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change.
 
 ## Files
 

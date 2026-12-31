@@ -55,7 +55,7 @@ def remote_refs(owner_repo: str) -> dict:
     if owner_repo not in _tags:
         try:
             out = subprocess.run(["git", "ls-remote", "--tags", "--heads", f"https://github.com/{owner_repo}"],
-                                 capture_output=True, text=True, check=True, timeout=120).stdout
+                                 capture_output=True, encoding="utf-8", errors="replace", check=True, timeout=120).stdout
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError) as e:
             fail(f"couldn't read https://github.com/{owner_repo} with git ls-remote: {getattr(e, 'stderr', '') or e}")
         refs = {}
@@ -146,7 +146,8 @@ def main() -> None:
             lines[n] = new
             changes += 1
         if args.write and not args.check and "\n".join(lines) != path.read_text(encoding="utf-8"):
-            path.write_text("\n".join(lines), encoding="utf-8")
+            with path.open("w", encoding="utf-8", newline="\n") as fh:
+                fh.write("\n".join(lines))
 
     if args.check:
         if unpinned:
@@ -164,4 +165,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

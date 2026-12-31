@@ -30,7 +30,7 @@ Importing an unmanaged solution adds or updates what's in it. It never deletes t
 - Python 3.9+. Standard library only.
 - For plug-ins: an assembly you have built and strong-name signed (a .NET Framework 4.6.2 class library referencing `Microsoft.CrmSdk.CoreAssemblies`, with `SignAssembly` on). The tool reads the DLL; it needs no .NET to do so.
 - To import the result: a Power Apps environment where you can import solutions (System Customizer or System Administrator).
-- Tested on Linux: the output was checked against a real Dataverse export, column by column. The plug-in and custom API layout was checked against a real export that carries both, and the DLL reader against .NET's own answer for several assemblies. It hasn't been run on Windows or macOS, and each new kind of table you build should get a test import into a development environment before anything else.
+- Tested on Linux: the output was checked against a real Dataverse export, column by column. The plug-in and custom API layout was checked against a real export that carries both, and the DLL reader against .NET's own answer for several assemblies. The example also builds on Windows and macOS in [the repository's checks](../../.github/checks/). Each new kind of table you build should get a test import into a development environment before anything else.
 
 ## Files
 

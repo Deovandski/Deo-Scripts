@@ -20,7 +20,7 @@ It comes from [Vraki Atlas](https://github.com/Deovandski/vraki-atlas/tree/main/
 - The script and `date_weather.py`: Python 3.8 or newer, nothing to install.
 - `date_weather.mjs`: any current browser, or Node.
 - `date_weather.gd`: Godot 4. Tested in 4.7.2.
-- Tested on Linux. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change.
 
 ## Files
 

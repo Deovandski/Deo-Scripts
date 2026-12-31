@@ -39,7 +39,7 @@ PRESETS = {
 
 
 def git(repo, *args):
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
 
 
 def read_base(path, pattern):
@@ -119,14 +119,14 @@ def main():
             text = fh.read()
         m = pattern.search(text)
         text = text[: m.start(1)] + version + text[m.end(1):]
-        with open(args.file, "w", encoding="utf-8") as fh:
+        with open(args.file, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
         if args.godot_presets:
             with open(args.godot_presets, encoding="utf-8") as fh:
                 presets = fh.read()
             presets = re.sub(r'^version/name="[^"]*"', f'version/name="{version}"', presets, flags=re.M)
             presets = re.sub(r"^version/code=\d+", f"version/code={version_code(version)}", presets, flags=re.M)
-            with open(args.godot_presets, "w", encoding="utf-8") as fh:
+            with open(args.godot_presets, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(presets)
         print(f"stamped {version} (version code {version_code(version)})")
         return 0
@@ -136,4 +136,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

@@ -39,7 +39,7 @@ How each number is counted:
 - Python 3.8+ and git.
 - **The full history:** a shallow clone undercounts, and the tool warns about it. Run `git fetch --unshallow`, or use `fetch-depth: 0` in GitHub Actions.
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), signed in, or with `GH_TOKEN` set in CI, for issue counts. A private repository needs a token that can read issues (`issues: read` in Actions).
-- Tested on Linux. It's plain Python and git, so it should work on Windows and macOS, but it hasn't been run there.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change. The issue counts from `gh` aren't part of that.
 
 ## Files
 
