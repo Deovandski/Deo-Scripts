@@ -207,7 +207,7 @@ def strip(buf):
 
 
 def git_files():
-    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                          cwd=root, capture_output=True, check=True).stdout
     return [os.path.join(root, os.fsdecode(f)) for f in out.split(b"\0") if f]
@@ -281,4 +281,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

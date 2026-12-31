@@ -532,7 +532,6 @@ def cmd_todo(site, args):
     if args.out:
         write_json(os.path.abspath(args.out), work)
     else:
-        sys.stdout.reconfigure(encoding="utf-8")
         print(json.dumps(work, ensure_ascii=False, indent=1))
     print(f"{len(items)} pieces, {sum(words_in(i['en']) for i in items)} words", file=sys.stderr)
     return 0
@@ -613,4 +612,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.exit(main())

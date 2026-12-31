@@ -235,7 +235,8 @@ def pin(version: str, path: pathlib.Path) -> None:
             "# --pin <version>, compare the lines with the release page, and commit the change.",
             "# Check files by hand with: sha512sum --check godot.sha512"]
     text += [f"{lines[name]}  {name}" for name in found]
-    path.write_text("\n".join(text) + "\n", encoding="utf-8")
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(text) + "\n")
     print(f"wrote {path}: {len(found)} files for Godot {version}. Review the diff before committing.")
 
 
@@ -281,4 +282,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

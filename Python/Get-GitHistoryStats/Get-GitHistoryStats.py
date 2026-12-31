@@ -48,7 +48,7 @@ class Repo:
         self.path = path
 
     def git(self, *args):
-        return subprocess.run(["git", *args], cwd=self.path, capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=self.path, capture_output=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
 
     def when(self, rev):
         return datetime.fromisoformat(self.git("log", "-1", "--format=%cI", rev))
@@ -102,7 +102,7 @@ def issues(github):
     try:
         out = subprocess.run(["gh", "api", "--paginate", "repos/%s/issues?state=all&per_page=100" % github,
                               "--jq", ".[] | select(.pull_request == null) | [.created_at, .closed_at] | @json"],
-                             capture_output=True, text=True, check=True, timeout=180).stdout
+                             capture_output=True, encoding="utf-8", errors="replace", check=True, timeout=180).stdout
     except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         return None
     return [json.loads(line) for line in out.splitlines() if line]
@@ -179,7 +179,7 @@ def main():
                     new[k] = old[k]
         v["stats"] = new
     if a.write:
-        with open(a.config, "w", encoding="utf-8") as f:
+        with open(a.config, "w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(conf, indent=2, ensure_ascii=False) + "\n")
         print("wrote %s: %s" % (a.config, ", ".join("%s (%d commits)" % (v["id"], v["stats"]["commits"]) for v in versions)))
     else:
@@ -187,4 +187,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):   # Windows prints in an old encoding unless told otherwise
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     main()

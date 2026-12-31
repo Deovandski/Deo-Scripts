@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [macos-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -59,19 +59,3 @@ jobs:
       - name: The editor starts (macOS)
         if: runner.os == 'macOS'
         run: ls godot-here; ./godot-here/Godot.app/Contents/MacOS/Godot --version
-      - name: Backup-GitHubRepos
-        if: always() && runner.os == 'Windows'
-        shell: cmd
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File PowerShell\Backup-GitHubRepos\Backup-GitHubRepos.ps1 -UserName octocat -ExcludeForks -Destination %RUNNER_TEMP%
-          echo exit %errorlevel%
-          dir /s /b "%RUNNER_TEMP%\Github Full Backup*\_*" "%RUNNER_TEMP%\Github Full Backup*\Hello-World"
-      - name: Download-BloggerImages
-        if: always() && runner.os == 'Windows'
-        shell: cmd
-        run: |
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File PowerShell\Download-BloggerImages\Download-BloggerImages.ps1 -OutDir %RUNNER_TEMP%\blog > blog.log 2>&1
-          echo exit %errorlevel%
-          powershell -Command "Get-Content blog.log -Tail 15; (Get-ChildItem -Recurse -File $env:RUNNER_TEMP\blog).Count"

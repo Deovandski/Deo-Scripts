@@ -47,7 +47,8 @@ class Case(unittest.TestCase):
 
     def run_script(self, name, *args, cwd=None, code=0):
         """Runs a script as a person would, with its output going to a file or a pipe. Gives back what it printed."""
-        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+        env = {k: v for k, v in os.environ.items()   # as on somebody's own computer, not in GitHub Actions
+               if k not in ("PYTHONUTF8", "PYTHONIOENCODING") and not k.startswith("GITHUB_")}
         run = subprocess.run([sys.executable, str(PYTHON / name / f"{name}.py"), *map(str, args)],
                              cwd=cwd or self.dir, env=env, capture_output=True)
         said = run.stdout.decode("utf-8", "replace") + run.stderr.decode("utf-8", "replace")
