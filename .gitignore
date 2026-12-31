@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# What the Build-SiteTranslations example writes
+Python/Build-SiteTranslations/example/out/

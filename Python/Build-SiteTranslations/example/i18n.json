@@ -1,0 +1,12 @@
+{
+ "site": "https://example.com",
+ "base": "",
+ "built": "site",
+ "out": "out",
+ "store": "i18n",
+ "source": { "code": "en", "name": "English" },
+ "languages": ["en-XA", "ar-XB"],
+ "skip": ["drafts/*"],
+ "ready_at": 0.9,
+ "shared_pages": 5
+}

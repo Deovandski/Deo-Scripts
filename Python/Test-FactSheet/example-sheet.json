@@ -1,0 +1,71 @@
+{
+ "format": 1,
+ "revision": 1,
+ "place": "wandering-library",
+ "name": "The Wandering Library",
+ "status": "draft",
+ "step": "room",
+ "facts": [
+  {"id": "rooms-move", "says": "Its rooms change places every night.", "basis": "written", "source": "Example Guide, chapter 1", "layer": "public"},
+  {"id": "wings", "says": "Rooms of one kind keep together, as a wing.", "basis": "written", "source": "Example Guide, chapter 1", "layer": "public"},
+  {"id": "stacks", "says": "Wherever you go in, you pass the stacks.", "basis": "ruled", "source": "The author, 2026-12-31", "layer": "public"},
+  {"id": "storm", "says": "A storm wakes what lives between the pages.", "basis": "written", "source": "Example Guide, chapter 2", "layer": "public"},
+  {"id": "golems", "says": "There are only two paper golems, and they never leave.", "basis": "written", "source": "Example Guide, chapter 2", "layer": "public"},
+  {"id": "old-clock", "says": "The old clock never moves. It is about five rooms from the door.", "basis": "ruled", "source": "The author, 2026-12-31", "layer": "bts"},
+  {"id": "vault", "says": "On a good night, someone finds a sealed vault.", "basis": "proposed", "source": "", "layer": "public"}
+ ],
+ "changes": [
+  {"id": "rooms", "what": "The rooms, and how they are joined", "every": 1, "unit": "day", "because": "rooms-move"}
+ ],
+ "states": [
+  {"id": "calm", "level": 1, "name": "Calm", "means": "The lamps burn low, and the pages rest."},
+  {"id": "stormy", "level": 2, "name": "Stormy", "means": "Books fly, and the moths follow."}
+ ],
+ "groups": [
+  {"id": "way", "name": "Ways in and through"},
+  {"id": "stacks", "name": "The stacks"},
+  {"id": "reading", "name": "Reading rooms"},
+  {"id": "workshop", "name": "Workshops"}
+ ],
+ "rooms": [
+  {"id": "front-hall", "name": "Front hall", "group": "way", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "staircase", "name": "Staircase", "group": "way", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "tall-stacks", "name": "Tall stacks", "group": "stacks", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "map-drawers", "name": "Map drawers", "group": "stacks", "basis": "proposed", "source": ""},
+  {"id": "reading-nook", "name": "Reading nook", "group": "reading", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "quiet-room", "name": "Quiet room", "group": "reading", "basis": "proposed", "source": ""},
+  {"id": "bindery", "name": "Bindery", "group": "workshop", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "ink-cellar", "name": "Ink cellar", "group": "workshop", "basis": "proposed", "source": ""},
+  {"id": "sealed-vault", "name": "Sealed vault", "group": "stacks", "basis": "proposed", "source": ""},
+  {"id": "clock-room", "name": "Clock room", "group": "reading", "basis": "ruled", "source": "The author, 2026-12-31"}
+ ],
+ "beings": [
+  {"id": "ink-moth", "name": "Ink moth", "hostile": 1, "basis": "written", "source": "Example Guide, chapter 2"},
+  {"id": "paper-golem", "name": "Paper golem", "hostile": 1, "basis": "written", "source": "Example Guide, chapter 2"},
+  {"id": "librarian", "name": "Librarian", "hostile": 0, "basis": "written", "source": "Example Guide, chapter 1"}
+ ],
+ "fixed": [
+  {"id": "front-door", "name": "The front door", "room": "front-hall", "at": "", "way_in": 1, "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "the-old-clock", "name": "The old clock", "room": "clock-room", "at": "", "way_in": 0, "basis": "ruled", "source": "The author, 2026-12-31"}
+ ],
+ "effects": [
+  {"id": "loose-pages", "says": "After a storm, pages drift over the town.", "zone": "library-hill", "level": 1, "because": "storm", "basis": "proposed", "source": ""}
+ ],
+ "limits": [
+  {"id": "known-rooms", "says": "Every room is one of the kinds above, or the game's own kind inside one of the groups.", "test": "known-rooms", "about": "", "number": 0, "within": 0, "strength": "always", "because": "wings", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "known-beings", "says": "Everyone inside is on the list above, or marked as the game's own.", "test": "known-beings", "about": "", "number": 0, "within": 0, "strength": "always", "because": "storm", "basis": "proposed", "source": ""},
+  {"id": "all-reached", "says": "Every room can be reached from the front door.", "test": "all-reached", "about": "", "number": 0, "within": 0, "strength": "always", "because": "stacks", "basis": "proposed", "source": ""},
+  {"id": "rooms-change", "says": "The rooms are never the same after a change.", "test": "changes", "about": "rooms", "number": 0, "within": 0, "strength": "always", "because": "rooms-move", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "storm-wakes-more", "says": "On average, a stormy night has more enemies than a calm one.", "test": "rises-with-state", "about": "", "number": 0, "within": 0, "strength": "always", "because": "storm", "basis": "written", "source": "Example Guide, chapter 2"},
+  {"id": "two-golems", "says": "Never more paper golems at once than this.", "test": "at-most-beings", "about": "paper-golem", "number": 2, "within": 0, "strength": "always", "because": "golems", "basis": "written", "source": "Example Guide, chapter 2"},
+  {"id": "vault-is-rare", "says": "No more sealed vaults in a night than this.", "test": "at-most-rooms", "about": "sealed-vault", "number": 1, "within": 0, "strength": "usually", "because": "vault", "basis": "proposed", "source": ""},
+  {"id": "some-stacks", "says": "At least this many rooms are stacks.", "test": "at-least-group", "about": "stacks", "number": 2, "within": 0, "strength": "usually", "because": "stacks", "basis": "ruled", "source": "The author, 2026-12-31"},
+  {"id": "wings-together", "says": "On each floor, the rooms of a group are joined, straight or through the stacks.", "test": "groups-joined", "about": "stacks", "number": 0, "within": 0, "strength": "usually", "because": "wings", "basis": "written", "source": "Example Guide, chapter 1"},
+  {"id": "door-and-clock", "says": "The front door and the old clock are always there.", "test": "has-fixed", "about": "", "number": 0, "within": 0, "strength": "always", "because": "old-clock", "basis": "ruled", "source": "The author, 2026-12-31"},
+  {"id": "five-rooms-away", "says": "The old clock is five rooms from the front door, on average.", "test": "average-way", "about": "the-old-clock", "number": 5, "within": 1, "strength": "usually", "because": "old-clock", "basis": "ruled", "source": "The author, 2026-12-31"}
+ ],
+ "free": [
+  {"id": "size", "says": "How big it is, and how it looks."},
+  {"id": "layout", "says": "Where the rooms go, as long as the limits hold."}
+ ]
+}

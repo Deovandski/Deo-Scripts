@@ -10,7 +10,7 @@ Removes the location (GPS coordinates) from JPEG photos, in place, without re-en
 - Looks at every `.jpg` and `.jpeg` file in the folder you give it, and in its subfolders (`-NoRecurse` to stay in the top folder).
 - For each photo with a GPS block, zeroes every GPS entry and the values it points to, and sets the block's entry count to 0. The file keeps the same size; only those bytes change.
 - Photos without a location aren't written at all.
-- Doesn't touch PNG, HEIC, WebP or video files. (PNGs rarely carry a location; convert HEIC photos to JPEG first.)
+- Doesn't look at PNG, HEIC, WebP or video files, or at the second place some editors keep a location in a JPEG (XMP). `-Check` doesn't report those either. The [Python Remove-PhotoGps](../../Python/Remove-PhotoGps/) finds both kinds of location in all the common picture formats, and can check a whole git repository; use that one before you publish pictures, if you have Python.
 - Reads each file into memory and closes it before writing, so Windows never refuses the write because the file is open.
 
 It removes the location from the **current files only**. If the photos are in a git repository, older versions in its history still have it: use [Remove-GitHistoryFiles](../Remove-GitHistoryFiles/) for that.
