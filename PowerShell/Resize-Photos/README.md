@@ -91,4 +91,4 @@ One line per resized picture with its size before and after, then a total. With 
 - **Resize quality:** the `$g.*Mode` lines in `Convert-Picture`. `HighQualityBicubic` is the best GDI+ has; for an even sharper result, a tool like ImageMagick or sharp (Lanczos) is the next step.
 - **Always write, even when bigger:** remove the `if ($new.Length -ge $bytes.Length)` block.
 
-Ported from `scripts/photos-resize.mjs` in [Deovandski/Deovandski](https://github.com/Deovandski/Deovandski) (which uses Node and sharp; this version needs nothing installed). Not yet run on Windows from this repo: report anything odd as an issue.
+Ported from `scripts/photos-resize.mjs` in [Deovandski/Deovandski](https://github.com/Deovandski/Deovandski) (which uses Node and sharp; this version needs nothing installed). It runs in Windows PowerShell 5.1 in [the repository's checks](../../.github/checks/) at every change, on made-up pictures.

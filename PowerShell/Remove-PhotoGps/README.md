@@ -80,4 +80,4 @@ To check a single photo by hand: right-click it, **Properties**, **Details**. Th
 - **Type sizes:** `$TypeSizes` at the top is the EXIF table of bytes per value. Don't change it.
 - It never re-encodes: if you add steps that change the picture itself, use [Resize-Photos](../Resize-Photos/) instead.
 
-Ported from `scripts/strip-gps.mjs` in [Deovandski/Deovandski](https://github.com/Deovandski/Deovandski). Written for that site's Windows workflow but not yet run on Windows from this repo: report anything odd as an issue.
+Ported from `scripts/strip-gps.mjs` in [Deovandski/Deovandski](https://github.com/Deovandski/Deovandski). It runs in Windows PowerShell 5.1 in [the repository's checks](../../.github/checks/) at every change, on made-up pictures, also through the runner.

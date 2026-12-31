@@ -35,27 +35,3 @@ jobs:
       - name: The weather is the same in JavaScript
         working-directory: Python/Get-DateWeather
         run: node check-examples.mjs example-weather.json examples.json
-
-  # TRIED ONCE: what needs a big download. Removed again after the first run.
-  once:
-    name: Once on ${{ matrix.os }}
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Get-GodotVerified
-        run: python Python/Get-GodotVerified/Get-GodotVerified.py --dest godot-here
-      - name: The editor starts (Windows)
-        if: runner.os == 'Windows'
-        run: ls godot-here; ./godot-here/godot_console.exe --version
-      - name: The editor starts (macOS)
-        if: runner.os == 'macOS'
-        run: ls godot-here; ./godot-here/Godot.app/Contents/MacOS/Godot --version

@@ -24,7 +24,7 @@ It comes from Sinoi the Fisherman ([Deovandski/Sinoi-the-fisherman](https://gith
 ## Requirements
 
 - Python 3.8 or newer. Nothing to install.
-- Tested on Linux, on Sinoi the Fisherman's project. It's plain Python, so it should work on Windows and macOS, but it hasn't been run there.
+- Tested on Sinoi the Fisherman's project on Linux. Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), on small made-up files, at every change.
 
 ## Setup
 

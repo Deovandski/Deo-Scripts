@@ -19,7 +19,7 @@ It comes from the Deovandski site, where it runs before every build (`scripts/co
 
 - Python 3.8 or newer.
 - [Pillow](https://pypi.org/project/pillow/) and [pillow-heif](https://pypi.org/project/pillow-heif/): `python3 -m pip install pillow pillow-heif` (wheels for Windows, macOS and Linux). `--dry-run` works without them.
-- Tested on Linux with HEIC files made by pillow-heif. It hasn't been run on Windows or macOS, or on photos straight from an iPhone.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), with HEIC files made by pillow-heif. It hasn't been run on photos straight from an iPhone.
 
 ## Setup
 

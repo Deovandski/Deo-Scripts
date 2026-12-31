@@ -36,7 +36,7 @@ One more that the checker can't see, because it needs types: in `IfError(value, 
 
 - Python 3.9+ with PyYAML (`pip install pyyaml`).
 - For `--schema`: jsonschema (`pip install jsonschema`).
-- Tested on Linux against a client's canvas app (three generated screens, 162 controls, and the app saved from Studio before and after fixing its errors) and on the example here. Not run on Windows or macOS.
+- Tested on Linux against a client's canvas app (three generated screens, 162 controls, and the app saved from Studio before and after fixing its errors) and on the example here. The example also runs on Windows and macOS in [the repository's checks](../../.github/checks/).
 
 ## Files
 

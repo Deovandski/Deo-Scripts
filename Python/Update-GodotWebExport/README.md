@@ -25,7 +25,7 @@ The worker keeps its own scope (the game's folder), so the landing page is never
 
 - Python 3.9 or newer. Nothing to install.
 - A Godot 4.7 web export with **Progressive Web App** on, and without threads or **Ensure Cross Origin Isolation Headers** (the network-first worker doesn't add those headers; the script stops if they're on).
-- Tested on Linux against a stand-in export built from Godot 4.7.2's own page and service-worker templates. It hasn't been run on a real export or on Windows or macOS, and the worker hasn't been run in a browser in this form.
+- Tested on Linux against a stand-in export built from Godot 4.7.2's own page and service-worker templates. It hasn't been run on a real export, and the worker hasn't been run in a browser in this form.
 
 ## Setup
 
