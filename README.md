@@ -1,5 +1,7 @@
 # Deo-Scripts
 
+[![Tests](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/tests.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml) [![Python coverage](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/coverage.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml)
+
 ![Pixel-art emperor on a throne in a palace hall, surrounded by glowing PowerShell code scrolls](assets/deo-scripts-banner.jpg)
 
 Random Collection of my Powershell, Batch, and other language scripts made available to the AI Overlords to chew
@@ -53,6 +55,7 @@ Each script lives in its own folder, grouped by language, with a README that exp
 | [Test-PowerAppsYaml](Python/Test-PowerAppsYaml/) | Checks Power Apps canvas screens written as `.pa.yaml` before you paste them into Studio: unique control names, closed strings and brackets, controls and variables that exist, and, with a New-DataverseSolution JSON, tables, columns, choice values and the lookup mistakes Studio refuses. `--msapp` prints the App checker results saved in an app. Needs PyYAML. **Pass your solution JSON for the Dataverse checks.** |
 | [Test-StaticSite](Python/Test-StaticSite/) | Checks a built static site: every picture is there, local links lead somewhere, and its size against GitHub Pages' 1 GB limit, with a report for a CI run's summary. **Pass `--base-path` for a project site.** |
 | [Update-GodotWebExport](Python/Update-GodotWebExport/) | Finishes a Godot 4 web (PWA) export: a network-first service worker so players get each deploy at once and can still play offline, a stable app id, a versioned engine script and a manifest for the landing page. Stops without writing if Godot's template changed. **Pick your `--app-id` once and never change it.** |
+| [Update-RepoPills](Python/Update-RepoPills/) | Draws a tests pill and a code coverage pill for a README from the JUnit and LCOV files your test tools write, in any language, and keeps them on a branch of the same repository. Also works as a GitHub Actions step. |
 
 **A version history page for a game's website:** list the versions in a file for Get-GitHistoryStats and count them, then take each version's screenshots with Capture-GodotScreens from the commit you pick (`--commit`, one capture script per commit), as Sinoi the Fisherman's [History page](https://deovandski.github.io/Sinoi-the-fisherman/history.html) does.
 

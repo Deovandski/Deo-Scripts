@@ -3,3 +3,10 @@ __pycache__/
 
 # What the Build-SiteTranslations example writes
 Python/Build-SiteTranslations/example/out/
+
+# Test results, and what Update-RepoPills draws from them
+.coverage
+.coverage.*
+/coverage.lcov
+/pills/
+/tests.xml

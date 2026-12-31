@@ -1,0 +1,38 @@
+name: Update-RepoPills
+description: Draws a tests pill and a coverage pill from JUnit and LCOV files, and keeps them on a branch for the README.
+inputs:
+  tests:
+    description: JUnit XML files, one pattern per line, or "passed/total"
+    default: ""
+  coverage:
+    description: LCOV files, one pattern per line
+    default: ""
+  source:
+    description: Only these files count, one pattern per line ("!pattern" takes some out). One that no test touches counts as 0%
+    default: ""
+  coverage-label:
+    description: What the coverage pill says on the left, such as "python coverage"
+    default: coverage
+  publish:
+    description: '"true" pushes the pills to the branch (needs "contents: write"). "false" only writes the run summary'
+    default: "true"
+  branch:
+    description: The branch the pills live on
+    default: badges
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:   # never put inputs into the script itself: they could hold commands
+        TESTS: ${{ inputs.tests }}
+        COVERAGE: ${{ inputs.coverage }}
+        SOURCE: ${{ inputs.source }}
+        LABEL: ${{ inputs.coverage-label }}
+        PUBLISH: ${{ inputs.publish }}
+        BRANCH: ${{ inputs.branch }}
+        SCRIPT: ${{ github.action_path }}/Update-RepoPills.py
+        OUT: ${{ runner.temp }}/pills
+      run: |
+        python=$(command -v python3 || command -v python)
+        "$python" "$SCRIPT" --tests "$TESTS" --coverage "$COVERAGE" --source "$SOURCE" --coverage-label "$LABEL" \
+          --out "$OUT" --branch "$BRANCH" $([ "$PUBLISH" = true ] && echo --publish)

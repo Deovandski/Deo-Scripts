@@ -32,6 +32,60 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install --quiet -r .github/checks/requirements.txt
       - run: python -m unittest discover -s .github/checks -v
+        if: matrix.name != 'Linux'
+      # The same checks, and how much of the Python scripts they run.
+      - name: The checks, measured
+        if: matrix.name == 'Linux'
+        env:
+          COVERAGE_RCFILE: .github/checks/coverage.ini
+        run: |
+          python -m pip install --quiet coverage pytest
+          python -m coverage run -m pytest -v --junitxml=tests.xml .github/checks
+      - name: What the tests cover
+        if: ${{ !cancelled() && matrix.name == 'Linux' }}
+        env:
+          COVERAGE_RCFILE: .github/checks/coverage.ini
+        run: |
+          python -m coverage combine --quiet
+          python -m coverage lcov --quiet
+      - name: The numbers, in this run's summary
+        if: ${{ !cancelled() && matrix.name == 'Linux' }}
+        uses: ./Python/Update-RepoPills
+        with:
+          tests: tests.xml
+          coverage: coverage.lcov
+          publish: "false"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.name == 'Linux' && github.event_name == 'push' }}
+        with:
+          name: test-results
+          path: |
+            tests.xml
+            coverage.lcov
+          retention-days: 5
       - name: The weather is the same in JavaScript
         working-directory: Python/Get-DateWeather
         run: node check-examples.mjs example-weather.json examples.json
+
+  # Redraws the two pills in the main README after a merge (Python/Update-RepoPills). The only job that may write, and
+  # only to the "badges" branch.
+  pills:
+    name: Pills for the README
+    needs: scripts
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: pills
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-results
+      - uses: ./Python/Update-RepoPills
+        with:
+          tests: tests.xml
+          coverage: coverage.lcov
+          coverage-label: python coverage
