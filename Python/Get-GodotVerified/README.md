@@ -21,7 +21,7 @@ It comes from Sinoi the Fisherman's build ([#366](https://github.com/Deovandski/
 - Python 3.8 or newer. Nothing to install.
 - A connection to github.com.
 - macOS: the system's `unzip` (it's there by default).
-- Tested on Linux, in GitHub Actions and by hand. The Windows and macOS paths are written but haven't been run.
+- Tested on Linux, Windows and macOS in GitHub Actions: on each, the editor it installed starts. Export templates were only tried on Linux.
 
 ## Files
 
