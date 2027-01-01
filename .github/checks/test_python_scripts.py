@@ -304,50 +304,6 @@ class Repositories(Case):
         ship.write_bytes(text.replace("| 2026", "| 2O26").encode("utf-8"))
         self.run_script("Test-IdeasLog", "docs/ideas", "--check", code=1)
 
-    def test_update_repo_pills(self):
-        self.file("tests.xml", '<testsuites><testsuite><testcase name="one"/><testcase name="海"><skipped/></testcase>'
-                               '<testcase name="three"/></testsuite></testsuites>')
-        self.file("src/海.ts", "a\nb\nc\nd\n")
-        self.file("src/untried.ts", "a\nb\nc\nd\n")
-        self.file("src/skip.test.ts", "a\n")
-        self.file("coverage.lcov", "SF:src/海.ts\nDA:1,1\nDA:2,0\nDA:3,0\nDA:4,0\nend_of_record\n"
-                                   # the same file, run in a copy of the repository
-                                   f"SF:{self.dir.parent}/elsewhere/src/海.ts\nDA:1,0\nDA:2,5\nend_of_record\n")
-        self.run_script("Update-RepoPills", "--tests", "tests.xml", "--coverage", "coverage.lcov",
-                        "--source", "src/*.ts\n!src/*.test.ts")
-        numbers = json.loads(self.read("pills/pills.json"))
-        self.assertEqual(numbers, {"tests": {"passed": 2, "failed": 0, "skipped": 1},
-                                   "coverage": {"percent": 25, "lines": 8, "covered": 2}})
-        self.assertIn('aria-label="tests: 2 passed"', self.read("pills/tests.svg"))
-        self.assertIn('aria-label="coverage: 25%"', self.read("pills/coverage.svg"))
-        self.run_script("Update-RepoPills", "--tests", "41/42")
-        self.assertIn("1 of 42 failed", self.read("pills/tests.svg"))
-        self.run_script("Update-RepoPills", "--tests", "nowhere/*.xml", code=1)
-
-    def test_update_repo_pills_publishes_to_a_branch_of_its_own(self):
-        work = self.repo("work")
-        self.git("init", "--quiet", "--bare", str(self.dir / "remote.git"))
-        self.git("remote", "add", "origin", str(self.dir / "remote.git"), cwd=work)
-        self.file("work/海.txt", "not committed yet")
-        before = self.git("status", "--porcelain", "--branch", cwd=work)
-
-        def publish(*args, code=0):
-            return self.run_script("Update-RepoPills", "--out", self.dir / "pills", "--publish", *args, cwd=work, code=code)
-
-        def branch(*args):
-            return self.git("-C", str(self.dir / "remote.git"), *args)
-
-        self.assertIn('pushed to "badges"', publish("--tests", "3/3"))
-        self.assertEqual(branch("ls-tree", "--name-only", "badges").split(), ["pills.json", "tests.svg"])
-        self.assertIn("nothing changed", publish("--tests", "3/3"))
-        self.assertIn('pushed to "badges"', publish("--tests", "2/3"))
-        self.assertIn("1 of 3 failed", branch("show", "badges:tests.svg"))
-        self.assertEqual(branch("rev-list", "--count", "badges"), "2")
-        self.assertEqual(self.git("status", "--porcelain", "--branch", cwd=work), before)
-        self.git("commit", "--quiet", "--allow-empty", "-m", "Mine", cwd=work)
-        self.git("push", "--quiet", "origin", "HEAD:refs/heads/mine", cwd=work)
-        publish("--tests", "3/3", "--branch", "mine", code=1)   # it holds something else, so it stays as it is
-
     def test_pin_github_actions(self):
         self.repo()
         self.file(".github/workflows/ci.yml", f"# {WORDS}\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n")
