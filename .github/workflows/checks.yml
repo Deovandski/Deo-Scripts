@@ -2,11 +2,23 @@ name: Checks
 
 # Runs every script for real on small made-up files, in Windows, macOS and Linux, because nobody can run them there while
 # writing them. What is tried, and what isn't: .github/checks/.
+# A pull request and a merge try Windows and Linux. macOS waits for the night (nightly.yml), because GitHub sometimes has
+# no Mac free and gives up after 15 minutes. To try a branch on a Mac: Actions tab > Checks > Run workflow, and tick it.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Run on macOS, instead of Windows and Linux
+        type: boolean
+        default: false
+  workflow_call:   # from nightly.yml
+    inputs:
+      mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,15 +28,12 @@ jobs:
     name: Scripts on ${{ matrix.name }}
     # Never runs code from somebody else's fork (CLAUDE.md, "Outside contributions").
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.name == 'macOS' && 'macos-latest' || matrix.name == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: Windows, os: windows-latest }
-          - { name: macOS, os: macos-latest }
-          - { name: Linux, os: ubuntu-latest }
+        name: ${{ fromJSON(inputs.mac && '["macOS"]' || '["Windows", "Linux"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

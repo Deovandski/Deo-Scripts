@@ -1,0 +1,50 @@
+name: Nightly
+
+# The checks on macOS, once a night and only when main has moved since the last night that went well. Not on every pull
+# request, because GitHub sometimes has no Mac free. From Deovandski-repo-template (.github/workflows/nightly.yml).
+# To run it right away: Actions tab > Nightly > Run workflow (it runs even when main hasn't moved).
+on:
+  schedule:
+    - cron: "39 3 * * *"            # 3:39 AM, the same minute in all of Deovandski's repositories
+      timezone: "America/Chicago"   # summer and winter; GitHub starts it when it has room, often hours later
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  # One that failed doesn't count as the last, so the next night tries again.
+  moved:
+    name: Has main moved?
+    if: github.repository == 'Deovandski/Deo-Scripts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read   # this workflow's own earlier runs
+    outputs:
+      check: ${{ steps.last.outputs.check }}
+    steps:
+      - name: Compare with the last run that went well
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then check=no; else check=yes; fi
+          echo "check=$check" >> "$GITHUB_OUTPUT"
+          echo "Last run: ${last:-never}. Now: $GITHUB_SHA. Run: $check." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  mac:
+    name: Checks
+    needs: moved
+    if: needs.moved.outputs.check == 'yes'
+    # It may ask for no more than its jobs do: "pills" is skipped at night, but GitHub still looks at what it asks for.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/checks.yml
+    with:
+      mac: true
