@@ -21,7 +21,7 @@ It comes from [#HusbandOutWorld](https://github.com/Deovandski/HusbandOutWorld),
 
 - Python 3.8 or newer and git. `--offer` also needs the `gh` command, which GitHub's runners have.
 - The source has to be a public repository, or one that git can read where this runs.
-- Copying runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), and was tested on real repositories. The pull requests (`--offer`) were tested with a stand-in for `gh`, not yet in a real GitHub Actions run.
+- Copying runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), and was tested on real repositories. The pull requests (`--offer`) were tried for real in GitHub Actions: opening one, updating it, leaving a closed one closed, and what happens while the setting above is off.
 
 ## Files
 
@@ -89,7 +89,7 @@ python3 tools/Sync-RepoData.py sync-data.json --check
 | `copy` | What goes where: `from` and `to`, each a file or a folder. For a folder, `only` and `except` choose files by pattern |
 | `check` | Optional: more checks on the JSON files that match `files` (see below) |
 | `max_mb` | Optional: the most one file may weigh, 20 if left out |
-| `start` | Optional: workflows to start on the new branch, such as `["check.yml"]`. A pull request that a workflow opens doesn't start your checks by itself. Each one needs `workflow_dispatch` |
+| `start` | Optional: workflows to start on the new branch, such as `["check.yml"]`. On a pull request that a workflow opens, GitHub holds your checks back until you press **Approve and run**; the ones named here run without that. Each one needs `workflow_dispatch` |
 
 | In a `check` | What it asks |
 |---|---|
