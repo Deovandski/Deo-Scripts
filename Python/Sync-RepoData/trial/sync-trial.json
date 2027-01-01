@@ -1,0 +1,18 @@
+{
+ "_about": "A trial of Sync-RepoData's pull requests, with a made-up file (#27). Removed again afterwards.",
+ "source": "Deovandski/Deo-Scripts",
+ "sets": [
+  {
+   "name": "trial",
+   "title": "A trial",
+   "note": "**Only a test (#27): don't merge it.** Claude closes it once everything was tried.",
+   "copy": [
+    { "from": "Python/Sync-RepoData/trial/from", "to": "Python/Sync-RepoData/trial/to", "only": ["*.json"] }
+   ],
+   "check": [
+    { "files": "Python/Sync-RepoData/trial/to/*.json", "format": 1, "need": ["name", "round"] }
+   ],
+   "start": ["checks.yml"]
+  }
+ ]
+}
