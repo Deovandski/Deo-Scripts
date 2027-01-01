@@ -59,7 +59,7 @@ jobs:
           python -m coverage lcov --quiet
       - name: The numbers, in this run's summary
         if: ${{ !cancelled() && matrix.name == 'Linux' }}
-        uses: ./Python/Update-RepoPills
+        uses: Deovandski/Repo-Badges@main
         with:
           tests: tests.xml
           coverage: coverage.lcov
@@ -76,7 +76,7 @@ jobs:
         working-directory: Python/Get-DateWeather
         run: node check-examples.mjs example-weather.json examples.json
 
-  # Redraws the two pills in the main README after a merge (Python/Update-RepoPills). The only job that may write, and
+  # Redraws the two pills in the main README after a merge (Deovandski/Repo-Badges). The only job that may write, and
   # only to the "badges" branch.
   pills:
     name: Pills for the README
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: test-results
-      - uses: ./Python/Update-RepoPills
+      - uses: Deovandski/Repo-Badges@main
         with:
           tests: tests.xml
           coverage: coverage.lcov
