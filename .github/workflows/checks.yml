@@ -26,8 +26,8 @@ permissions:
 jobs:
   scripts:
     name: Scripts on ${{ matrix.name }}
-    # Never runs code from somebody else's fork (CLAUDE.md, "Outside contributions").
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Somebody else's pull request waits until Deo presses "Approve and run" (CLAUDE.md, "Outside contributions"). That is
+    # a setting: Settings > Actions > General > "Require approval for all external contributors".
     runs-on: ${{ matrix.name == 'macOS' && 'macos-latest' || matrix.name == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:

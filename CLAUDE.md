@@ -61,7 +61,7 @@ When a script is renamed or removed, update or remove its row in the main README
 
 ## Checks
 
-`.github/workflows/checks.yml` runs `.github/checks/` on every pull request, on Windows and Linux, and `nightly.yml` runs them on macOS once a night when `main` has moved: the rules above that a machine can check, and nearly every script on small made-up files. It skips pull requests from forks, because of the first rule on this page.
+`.github/workflows/checks.yml` runs `.github/checks/` on every pull request, on Windows and Linux, and `nightly.yml` runs them on macOS once a night when `main` has moved: the rules above that a machine can check, and nearly every script on small made-up files. Somebody else's pull request waits until Deo presses **Approve and run**, because of the first rule on this page: **Settings > Actions > General > Require approval for all external contributors** has to stay on, and only he presses that button.
 
 - Run them yourself: `python3 -m pip install -r .github/checks/requirements.txt`, then `python3 -m unittest discover -s .github/checks`. The PowerShell ones only run on Windows. To try a branch on a Mac before merging: Actions tab > Checks > Run workflow, and tick macOS. When the nightly one fails with "not acquired by Runner", GitHub had no Mac free: re-run the failed job.
 - **The pills in the main README** are drawn after every merge by Update-RepoPills, which other repositories use too (`uses: Deovandski/Deo-Scripts/Python/Update-RepoPills@main`), so a change to its options or `action.yml` has to keep working for them. The run's summary lists the scripts with the least coverage.
