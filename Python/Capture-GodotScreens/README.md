@@ -19,7 +19,7 @@ Takes screenshots of a Godot 4 game, either from your working copy or **from any
 - Godot 4 on the PATH as `godot`, or pass `--godot <path>`. Use the version the game was made with: an old commit may need an older Godot 4.x.
 - [Pillow](https://pypi.org/project/Pillow/) (`pip install Pillow`), only for `--banner`.
 - Linux: `xvfb-run` (package `xvfb`), unless you have a display and pass `--no-xvfb`. Windows and macOS need nothing extra.
-- Tested on Linux with Godot 4.7. Not tested on Windows or macOS.
+- Tested on Linux with Godot 4.7. Deovandski has also run it on Windows and macOS.
 
 ## Files
 
