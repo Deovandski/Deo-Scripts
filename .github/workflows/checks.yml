@@ -76,7 +76,7 @@ jobs:
         working-directory: Python/Get-DateWeather
         run: node check-examples.mjs example-weather.json examples.json
 
-  # Redraws the two pills in the main README after a merge (Deovandski/Repo-Badges). The only job that may write, and
+  # Redraws the pills in the main README after a merge (Deovandski/Repo-Badges). The only job that may write, and
   # only to the "badges" branch.
   pills:
     name: Pills for the README
@@ -95,6 +95,7 @@ jobs:
           name: test-results
       - uses: Deovandski/Repo-Badges@main
         with:
+          group: Deovandski Website   # the Claude project that looks after this repository
           tests: tests.xml
           coverage: coverage.lcov
           coverage-label: python coverage
