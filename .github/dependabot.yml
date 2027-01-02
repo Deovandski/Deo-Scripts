@@ -1,0 +1,21 @@
+# Dependabot (Deovandski, 2027-01-02): once a month, one pull request that moves the GitHub
+# Actions in .github/workflows/ to their newer releases.
+# Why it is set up like this:
+# https://github.com/Deovandski/Deovandski-repo-template/blob/main/docs/SECURITY-STANDARD.md
+# Its pull requests come from dependabot[bot] and aren't outside contributions (CLAUDE.md, "Outside contributions");
+# Deovandski reviews and merges them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A release waits a week before it's offered, so a bad or hijacked one has time to be noticed and pulled.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "Actions"
