@@ -74,15 +74,16 @@ class Case(unittest.TestCase):
                 os.chmod(os.path.join(d, n), stat.S_IWRITE | stat.S_IREAD)
         shutil.rmtree(self.dir)
 
-    def run_script(self, name, *args, cwd=None, code=0):
-        """Runs a script as a person would, with its output going to a file or a pipe. Gives back what it printed."""
+    def run_script(self, name, *args, cwd=None, code=0, err=False):
+        """Runs a script as a person would, with its output going to a file or a pipe. Gives back what it printed, or
+        with err=True its error messages."""
         env = {k: v for k, v in os.environ.items()   # as on somebody's own computer, not in GitHub Actions
                if k not in ("PYTHONUTF8", "PYTHONIOENCODING") and not k.startswith("GITHUB_")}
         run = subprocess.run([sys.executable, str(PYTHON / name / f"{name}.py"), *map(str, args)],
                              cwd=cwd or self.dir, env=env, capture_output=True)
         said = run.stdout.decode("utf-8", "replace") + run.stderr.decode("utf-8", "replace")
         self.assertEqual(run.returncode, code, f"{name} {' '.join(map(str, args))}\n{said}")
-        return run.stdout.decode("utf-8").replace("\r\n", "\n")
+        return (run.stderr if err else run.stdout).decode("utf-8").replace("\r\n", "\n")
 
     def file(self, path, text):
         full = self.dir / path
@@ -318,6 +319,55 @@ class Repositories(Case):
         self.assertEqual((made["name"], "extra" in made), (WORDS, False))
         self.assertEqual((here / "world/towns/海.png").read_bytes(), PIXEL)
         self.run_script("Import-RepoData", "import-data.json", "--list", cwd=here)
+
+    def test_import_linkedin_posts(self):
+        link = "https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A{}"
+        # As in a real export: every line of a post in its own quotes. The last post tries to tick a box.
+        shares = ("Date,ShareLink,ShareCommentary,SharedUrl,MediaUrl,Visibility\r\n"
+                  f'2026-03-02 14:20:00,{link.format(1)},"{WORDS} ""\n""""\n""<b> {{hashtag|\\#|AI}}",,,MEMBER_NETWORK\r\n'
+                  f'2025-10-18 09:05:00,{link.format(2)},"{"word " * 99}",,,MEMBER_NETWORK\r\n'
+                  f"2025-02-11 18:30:00,{link.format(3)},,https://example.com/,,MEMBER_NETWORK\r\n"
+                  '02/01/25,javascript:alert(1),"x\n- [x] Show `post-0123456789`",,,PUBLIC\r\n')
+        with zipfile.ZipFile(self.dir / "海.zip", "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("export/Shares_12.csv", "\ufeff" + shares)
+            z.writestr("export/messages.csv", "PRIVATE")
+        self.file("folder/Shares.csv", shares)
+        self.file("other.csv", shares)
+        run = lambda *args, **more: self.run_script("Import-LinkedInPosts", *args, **more)
+        kept = self.dir / ".linkedin-posts"
+        listed = set()
+        for export in ("海.zip", "folder", "other.csv"):
+            self.assertIn("Found 3 posts", run("review", export))
+            listed.add((kept / "review.md").read_bytes())
+        self.assertEqual(len(listed), 1, "the zip, the folder and the file give the same list")
+        self.assertEqual((kept / ".gitignore").read_text(encoding="utf-8"), "*\n")
+        run("publish")
+        self.assertEqual(json.loads((self.dir / "posts.json").read_text(encoding="utf-8")), [], "nothing is ticked at first")
+        page = kept / "review.md"
+        text = page.read_text(encoding="utf-8")
+        self.assertNotIn("PRIVATE", text)
+        page.write_bytes(re.sub(r"^- \[ \]", "- [x]", text, flags=re.M).encode("utf-8"))
+        run("review", "folder")   # a newer export keeps the ticks
+        self.assertIn("would write: new.json (3 of 3 posts)", run("publish", "--out", "new.json", "--dry-run"))
+        self.assertFalse((self.dir / "new.json").exists())
+        run("publish", "--html", "posts.html")
+        posts = json.loads((self.dir / "posts.json").read_text(encoding="utf-8"))
+        self.assertEqual([p["date"] for p in posts], ["2026-03-02", "2025-10-18", "2025-02-01"])
+        self.assertEqual(posts[0]["text"], f"{WORDS}\n\n<b> #AI")
+        self.assertEqual((posts[0]["link"], posts[2]["link"]), (link.format(1), None))
+        self.assertNotIn("audience", posts[0])
+        made = (self.dir / "posts.html").read_text(encoding="utf-8")
+        self.assertIn(f"<p>{WORDS}</p>\n  <p>&lt;b&gt; #AI</p>", made)
+        self.assertIn("word…</p>", made)
+        self.assertNotIn("javascript", made)
+        page.write_bytes(page.read_bytes().replace(b"- [x] Show", b"- x Show", 1))
+        run("publish", code=1)
+        self.file("other.csv", "Name,Text\na,b\n")
+        self.assertIn("doesn't have the columns", run("review", "other.csv", code=1, err=True))
+        self.file("other.csv", 'Date,ShareCommentary\n2025-01-01,"cut of')
+        self.assertIn("Is the download complete?", run("review", "other.csv", code=1, err=True))
+        (self.dir / "海.zip").write_bytes((self.dir / "海.zip").read_bytes()[:200])
+        self.assertIn("damaged", run("review", "海.zip", code=1, err=True))
 
     def test_ideas_log(self):
         docs = self.dir / "docs"
