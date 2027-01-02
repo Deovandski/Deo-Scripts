@@ -1,0 +1,12 @@
+{
+	"_about": "Copy this to suite.json in your tests' folder and put your own scenes in it. README.md says what each word does.",
+	"scripts": [
+		{"script": "test_battle", "seconds": 40},
+		{"script": "test_timer", "clock": "real"}
+	],
+	"scenes": [
+		{"scene": "every_screen", "ok": "SCREENS OK", "seconds": 12},
+		{"scene": "text_fits", "ok": "TEXT FITS OK", "each": ["en", "de", "ja"]}
+	],
+	"by_hand": ["take_pictures"]
+}
