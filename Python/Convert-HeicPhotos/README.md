@@ -7,6 +7,9 @@ It comes from the Deovandski site, where it runs before every build (`scripts/co
 > [!IMPORTANT]
 > Nothing to change in the script. Start with `--dry-run`. A HEIC with a `.jpg` name is **replaced** by the JPEG (that's the point: the name was already wrong), so keep a copy if you want the HEIC. The JPEG keeps the photo's EXIF data, **GPS included**: run [Remove-PhotoGps](../../PowerShell/Remove-PhotoGps/) afterwards if the photos go somewhere public.
 
+> [!NOTE]
+> **Not tried on photos straight from an iPhone yet.** Its tests use HEIC files made by pillow-heif. Try it on copies of a few of your photos first, and check that they look right and still have their date.
+
 ## What it does / what it touches
 
 - Looks at every `.jpg`, `.jpeg`, `.png`, `.heic` and `.heif` file under the folder and its subfolders (skipping `.git`). A file is HEIC when bytes 4-8 read `ftyp` followed by a HEIC brand (`heic`, `heix`, `hevc`, `hevx`, `heim`, `heis`, `mif1`, `msf1`).
@@ -19,7 +22,7 @@ It comes from the Deovandski site, where it runs before every build (`scripts/co
 
 - Python 3.8 or newer.
 - [Pillow](https://pypi.org/project/pillow/) and [pillow-heif](https://pypi.org/project/pillow-heif/): `python3 -m pip install pillow pillow-heif` (wheels for Windows, macOS and Linux). `--dry-run` works without them.
-- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), with HEIC files made by pillow-heif. It hasn't been run on photos straight from an iPhone.
+- Runs on Windows, macOS and Linux in [the repository's checks](../../.github/checks/), with HEIC files made by pillow-heif.
 
 ## Setup
 

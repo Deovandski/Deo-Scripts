@@ -30,7 +30,7 @@ The checks:
 - Playwright for Python: `pip install playwright`.
 - Chrome or Chromium: `--chrome PATH`, or Playwright's own (`python -m playwright install chromium`), or an installed Google Chrome, tried in that order.
 - About a minute per run: it waits for the worker several times.
-- Not run in a browser yet: there was no Chrome where it was written. Its options, its folder checks and the fake deploy were tested on Linux against a stand-in export built from Godot 4.7.2's own templates. The browser part is the same as Sinoi's working check, with names made generic.
+- Deovandski has run it on Windows and macOS, in a real browser. Its options, its folder checks and the fake deploy were tested on Linux against a stand-in export built from Godot 4.7.2's own templates. The browser part is the same as Sinoi's working check, with names made generic.
 
 ## Setup
 
