@@ -1,6 +1,6 @@
 # Deo-Scripts
 
-[![Tests](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/tests.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml) [![Python coverage](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/coverage.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml)
+[![Group](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/group.svg)](https://github.com/Deovandski/Repo-Badges#who-uses-it) [![Tests](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/tests.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml) [![Python coverage](https://raw.githubusercontent.com/Deovandski/Deo-Scripts/badges/coverage.svg)](https://github.com/Deovandski/Deo-Scripts/actions/workflows/checks.yml)
 
 ![Pixel-art emperor on a throne in a palace hall, surrounded by glowing PowerShell code scrolls](assets/deo-scripts-banner.jpg)
 
