@@ -5,7 +5,7 @@
 
 The made-up files hold Japanese, Arabic and emoji on purpose: Windows reads and prints text in an old encoding unless a
 script says otherwise. Not run for real: Capture-GodotScreens and Test-GodotWebDeploy (they need Godot or Chrome), and
-what only happens on GitHub or in Power Apps.
+what only happens on GitHub or in Power Apps. Test-GodotProject runs with a stand-in for Godot.
 """
 import base64
 import io
@@ -20,6 +20,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = ROOT / "Python"
@@ -31,6 +32,34 @@ PAGE = """<!doctype html>
 <link rel="stylesheet" href="/site/style.css"></head>
 <body><main><h1>{title}</h1><p>{words}</p><img src="/site/_astro/used.png" alt="{words}">
 <a href="/site/about/">About</a> <a href="https://example.org/">Elsewhere</a></main></body></html>
+"""
+# Stands in for Godot: a test file here is a list of things to do ("say", "log", "save", "wait", "quit"), not GDScript.
+GODOT = """import os, pathlib, sys, time
+args = sys.argv[1:]
+project = pathlib.Path(args[args.index("--path") + 1])
+if "--import" in args:
+    (project / ".godot").mkdir()
+    sys.exit(0)
+def say(words):
+    sys.stdout.buffer.write((words + "\\n").encode("utf-8"))
+    sys.stdout.buffer.flush()
+say("clock: " + ("fixed" if "--fixed-fps" in args else "real"))
+say("words: " + " ".join(args[args.index("--") + 1:] if "--" in args else []))
+home = {"win32": "APPDATA", "darwin": "HOME"}.get(sys.platform, "XDG_DATA_HOME")
+save = pathlib.Path(os.environ[home]) / "save"
+file = next(a for a in args if a.startswith("res://"))[len("res://"):]
+for line in (project / file).read_text(encoding="utf-8").splitlines():
+    do, _, what = line.partition(" ")
+    if do == "say":
+        say(what)
+    elif do == "save":
+        if save.exists():
+            sys.exit(9)
+        save.write_text("x")
+    elif do == "wait":
+        time.sleep(float(what))
+    elif do == "quit":
+        sys.exit(int(what))
 """
 
 
@@ -339,6 +368,52 @@ class Games(Case):
         self.assertIn(f'msgid "Cod {WORDS}"', pot)
         self.assertNotIn("\r", pot)
         self.run_script("New-GodotPot", *rule, "--check")
+
+    def godot_project(self):
+        """A project with tests for the stand-in, and the stand-in as a program of its own."""
+        fake = self.file("fake.py", GODOT)
+        if os.name == "nt":
+            exe = self.file("godot.cmd", f'@"{sys.executable}" "{fake}" %*\r\n')
+        else:
+            exe = self.file("godot", f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n')
+            exe.chmod(0o755)
+        self.file("game/project.godot", f'config_version=5\n[application]\nconfig/name="{WORDS}"\n')
+        self.file("game/tests/test_one.gd", f"save\nsay {WORDS}\nquit 0")
+        self.file("game/tests/battle/test_two.gd", "save\nquit 0")
+        self.file("game/tests/screens.tscn", "say SCREENS OK\nquit 0")
+        self.file("game/tests/suite.json", json.dumps({"scenes": [
+            {"scene": "screens", "ok": "SCREENS OK", "each": ["de", "海"], "args": ["wide"], "seconds": 9, "clock": "real"}]}))
+        return "--godot", exe
+
+    def test_godot_project_that_passes(self):
+        godot = self.godot_project()
+        self.assertIn("4 runs: 2 test scripts and 1 scenes", self.run_script("Test-GodotProject", "--check"))
+        self.assertIn("4 runs, about 24 s", self.run_script("Test-GodotProject", "--list"))
+        self.assertFalse((self.dir / "game/.godot").exists())
+        said = self.run_script("Test-GodotProject", *godot, "--logs", "logs", "--junit", "out/tests.xml")
+        self.assertIn("4 of 4 passed", said)
+        self.assertIn(WORDS, self.read("logs/test_one.log"))
+        self.assertIn("clock: fixed", self.read("logs/test_one.log"))
+        self.assertIn("clock: real\nwords: wide 海\n", self.read("logs/screens_wide_海.log").replace("\r\n", "\n"))
+        suite = ElementTree.parse(self.dir / "out/tests.xml").getroot()
+        self.assertEqual((suite.get("name"), suite.get("tests"), suite.get("failures")), (WORDS, "4", "0"))
+        parts = [self.run_script("Test-GodotProject", "--list", "--shard", f"{n}/2").splitlines()[:-1] for n in (1, 2)]
+        whole = self.run_script("Test-GodotProject", "--list").splitlines()[:-1]
+        self.assertEqual(sorted(parts[0] + parts[1]), sorted(whole))
+
+    def test_godot_project_that_fails(self):
+        godot = self.godot_project()
+        for name, does, why in (("code", "quit 3", "exit code 3"), ("log", "say SCRIPT ERROR: no\nquit 0", "logged an error"),
+                                ("stuck", "wait 6", "still running after 1 s")):
+            with self.subTest(name):
+                self.file(f"game/tests/test_{name}.gd", does)
+                said = self.run_script("Test-GodotProject", name, *godot, "--timeout", "1" if name == "stuck" else "60", code=1)
+                self.assertIn(f"test_{name}: {why}", said)
+        self.file("game/tests/screens.tscn", "quit 0")
+        self.assertIn('never printed "SCREENS OK"', self.run_script("Test-GodotProject", "screens", *godot, code=1))
+        self.file("game/tests/forgotten.tscn", "quit 0")
+        self.run_script("Test-GodotProject", "--check", code=1)
+        self.run_script("Test-GodotProject", "no such test", *godot, code=1)
 
     def test_update_godot_web_export_refuses_what_it_does_not_know(self):
         self.file("site/play/index.html", PAGE.format(title="Game", words=WORDS, path="/play/"))
